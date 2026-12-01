@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "920577459897",
+    "project_id": "batalha-naval-proj-final",
+    "storage_bucket": "batalha-naval-proj-final.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:920577459897:android:87cfcaa4f7255e20747d68",
+        "android_client_info": {
+          "package_name": "br.com.lucas.batalha_naval"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWMflr0h2Yqdl5WangmdNpjvftnbr5_14"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
