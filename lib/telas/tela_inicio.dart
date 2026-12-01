@@ -1,9 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'tela_posicionamento.dart';
+
 class TelaInicio extends StatelessWidget {
-  const TelaInicio({super.key, required this.construirDiagnostico});
+  const TelaInicio({
+    super.key,
+    required this.construirDiagnostico,
+    this.construirPosicionamento = _posicionamentoPadrao,
+  });
 
   final WidgetBuilder construirDiagnostico;
+  final WidgetBuilder construirPosicionamento;
+
+  static Widget _posicionamentoPadrao(BuildContext context) =>
+      TelaPosicionamento(onPronto: (_) => Navigator.of(context).pop());
 
   @override
   Widget build(BuildContext context) {
@@ -23,18 +33,26 @@ class TelaInicio extends StatelessWidget {
             shrinkWrap: true,
             padding: const EdgeInsets.all(24),
             children: [
-              for (final rotulo in [
-                'Jogar online',
-                'Jogar contra a CPU',
-                'Ranking',
-                'Perfil',
+              for (final (rotulo, construirTela) in [
+                ('Jogar online', null),
+                ('Jogar contra a CPU', construirPosicionamento),
+                ('Ranking', null),
+                ('Perfil', null),
               ])
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: FilledButton(
-                    onPressed: () => ScaffoldMessenger.of(
-                      context,
-                    ).showSnackBar(const SnackBar(content: Text('Em breve'))),
+                    onPressed: () {
+                      if (construirTela != null) {
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(builder: construirTela),
+                        );
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Em breve')),
+                        );
+                      }
+                    },
                     child: Text(rotulo),
                   ),
                 ),
