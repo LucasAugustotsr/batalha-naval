@@ -100,7 +100,9 @@ class _BatalhaNavalState extends State<_BatalhaNaval> {
                       ),
                       const SizedBox(height: 16),
                       FilledButton(
-                        onPressed: () => setState(() => _sessao = _entrar()),
+                        onPressed: () => setState(() {
+                          _sessao = _entrar();
+                        }),
                         child: const Text('Tentar de novo'),
                       ),
                     ],

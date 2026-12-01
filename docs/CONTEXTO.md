@@ -174,6 +174,7 @@ Não voltam, porque o enunciado pede só ferramentas gratuitas: conferência do 
 - **D-014 (01/12):** Retomada: entrar de novo com o mesmo código e o mesmo uid reabre a fase atual e recarrega a frota de `frotas/{uid}`. Fechar todas as janelas anônimas troca o uid e perde a sala (esperado).
 - **D-015 (01/12):** Regras do Firestore: leitura de sala inexistente liberada para logado (senão criar e "código inexistente" dão permission-denied); `jogadores`, `rapida` e `criadaEm` imutáveis; 2º jogador só mexe em `jogadores`, `apelidos`, `status` e `atualizadaEm`; frota gravável só em `posicionando`. Testadas no Firebase Emulator (25 casos) e no projeto real.
 - **D-016 (01/12):** Recusa por vez, tiro pendente, repetido ou fase é silenciosa (sem SnackBar nem Crashlytics); erro de rede ou permissão vira não fatal com mensagem na tela.
+- **D-017 (01/12):** CPU caça e alvo: xadrez na caça, vizinhos após acerto, pontas com dois acertos alinhados; ao afundar, só descarta as casas daquele navio (navios podem encostar). Média de 33,9 tiros contra 60,3 do aleatório nas mesmas 200 frotas. Grade da CPU esconde navio não atingido.
 
 ## 8. Medição do Codex
 
@@ -183,8 +184,8 @@ Anotar o `/status` do Codex (limites de uso) antes e depois de cada etapa.
 |---|---|---|---|---|---|---|
 | A | | | | | | |
 | B | 5h 95% · sem. 95% | 5h 87% · sem. 94% | 4 (prompt, ok com ajustes, correção, ok) | Não (1 correção) | Grade acoplada à frota | ~13 min (8m45 + ~4m) |
-| C | 5h 87% · sem. 94% | (anotar) | 3 mensagens (prompt, ok com 8 ajustes, condições do emulador) + ~5 aprovações de comando | Não | Nenhum | ~52 min (12:13–13:05) |
-| D | | | | | | |
+| C | 5h 87% · sem. 94% | sem. 90% (a 5h zerou às 14:12) | 3 mensagens (prompt, ok com 8 ajustes, condições do emulador) + ~5 aprovações de comando | Não | Nenhum | ~52 min (12:13–13:05) |
+| D | 5h 100% · sem. 90% | 5h 94% · sem. 89% | 4 (prompt, ok, correção do main, ok) | Não | Bug da etapa A achado pelo Crashlytics: setState devolvendo Future no "Tentar de novo" (main.dart:103) | 6m47s + 1m24s |
 | E | | | | | | |
 | F | | | | | | |
 
@@ -218,3 +219,6 @@ No fim, isso completa a avaliação "Codex no Proj-Final" do cofre e entra na de
 - 01/12: etapas A (`c3c456f`) e B (`5dd2d04`) no `main`. B: motor em Dart puro, serialização no formato do Firestore, grade por estado de casa e posicionamento (22 testes verdes). Próximo: etapa C (Codex high, revisão Opus alto).
 - 01/12: etapa C pronta. Partida online por código testada no emulador (Playwright, 2 sessões) e no projeto real (Brave normal + anônima): criar, entrar, posicionar, tiros, desistir. Regras publicadas com `firebase deploy --only firestore`. Próximo: etapa D (CPU).
 - Pendências para a F (estados de erro): em `partida_online.dart`, `receberTiro` no `_resolverTiro` e o `onError` da observação lançam exceção sem tratar se a sala tiver dado inconsistente (partida trava em "Aguardando resultado…"); mostrar erro e registrar não fatal. Sem desistência no posicionamento.
+- 01/12: etapa D pronta (CPU Normal e Rápida com as mesmas TelaJogo e TelaFim do online, 42 testes verdes). Primeiro teste no SM-A066M (Android 17): Crashlytics, online celular × navegador e CPU.
+- 01/12: Crashlytics confirmado no SM-A066M (debug, versão 1.0.0): falha de teste, não fatal de teste e dois achados reais: login anônimo com `network-request-failed` na primeira abertura e o `setState` com Future no "Tentar de novo" (corrigido junto com a D). Para a demo: abrir o app e confirmar o login com a rede do laboratório antes de começar.
+- 01/12: teste no SM-A066M ok: CPU Normal (com Desistir) e partida online completa celular × navegador (frota normal, 20 tiros cada, Vitória num e Derrota no outro, placares espelhados). Grade cabe na tela do celular. Próximo: etapa E (perfil e ranking, Codex high, revisão Opus alto).

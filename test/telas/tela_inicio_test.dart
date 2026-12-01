@@ -1,16 +1,30 @@
 import 'package:batalha_naval/servicos/servico_crashlytics.dart';
 import 'package:batalha_naval/telas/tela_diagnostico.dart';
 import 'package:batalha_naval/telas/tela_inicio.dart';
+import 'package:batalha_naval/telas/tela_jogo.dart';
 import 'package:batalha_naval/telas/tela_posicionamento.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+class _CrashlyticsFalso extends ServicoCrashlytics {
+  final chaves = <String, Object>{};
+
+  @override
+  Future<void> definirChave(String nome, Object valor) async {
+    chaves[nome] = valor;
+  }
+}
+
 void main() {
-  Future<void> abrirInicio(WidgetTester tester) {
+  Future<void> abrirInicio(
+    WidgetTester tester, {
+    ServicoCrashlytics? crashlytics,
+  }) {
     return tester.pumpWidget(
       MaterialApp(
         home: TelaInicio(
+          crashlytics: crashlytics ?? const ServicoCrashlytics(),
           construirDiagnostico: (_) => TelaDiagnostico(
             uid: 'uid-teste',
             crashlytics: const ServicoCrashlytics(),
@@ -50,17 +64,52 @@ void main() {
     expect(find.text('1.0.0 (1)'), findsOneWidget);
   });
 
-  testWidgets('Jogar contra a CPU abre o posicionamento', (tester) async {
+  testWidgets('Jogar contra a CPU mostra as opções Normal e Rápida', (
+    tester,
+  ) async {
     await abrirInicio(tester);
     await tester.tap(find.text('Jogar contra a CPU'));
     await tester.pumpAndSettle();
 
-    final posicionamento = find.byType(TelaPosicionamento);
-    expect(posicionamento, findsOneWidget);
-    expect(tester.widget<TelaPosicionamento>(posicionamento).rapida, isFalse);
-
-    await tester.tap(find.text('Pronto'));
-    await tester.pumpAndSettle();
-    expect(find.text('Jogar contra a CPU'), findsOneWidget);
+    final dialogo = find.byType(AlertDialog);
+    expect(
+      find.descendant(of: dialogo, matching: find.text('Normal')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: dialogo, matching: find.text('Rápida')),
+      findsOneWidget,
+    );
   });
+
+  for (final (opcao, rapida) in [('Normal', false), ('Rápida', true)]) {
+    testWidgets('$opcao abre o posicionamento e Pronto inicia a partida', (
+      tester,
+    ) async {
+      final crashlytics = _CrashlyticsFalso();
+      await abrirInicio(tester, crashlytics: crashlytics);
+      await tester.tap(find.text('Jogar contra a CPU'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(opcao));
+      await tester.pumpAndSettle();
+
+      final posicionamento = find.byType(TelaPosicionamento);
+      expect(tester.widget<TelaPosicionamento>(posicionamento).rapida, rapida);
+      await tester.tap(find.text('Pronto'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TelaJogo), findsOneWidget);
+      expect(find.text('Sua vez'), findsOneWidget);
+      expect(crashlytics.chaves, {'modo': 'cpu'});
+
+      await tester.tap(find.text('Desistir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Desistir').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Derrota'), findsOneWidget);
+      await tester.tap(find.text('Voltar ao início'));
+      await tester.pumpAndSettle();
+      expect(find.text('Jogar contra a CPU'), findsOneWidget);
+    });
+  }
 }
