@@ -158,6 +158,9 @@ Não voltam, porque o enunciado pede só ferramentas gratuitas: conferência do 
 - **D-007 (30/11):** Partida rápida (2 navios) e Frota de demonstração (só em debug) para a demo caber no tempo.
 - **D-009 (30/11):** App também para web, para testar o multiplayer sem aparelho e servir de segunda instância. Crashlytics no SM-A066M (da Cultura, emprestado à tarde); o APK é gerado no próprio notebook.
 - **D-008 (30/11):** O que foi cortado volta como extra (G1 a G4) se sobrar tempo depois da F. O motor nasce com tamanho do tabuleiro e composição da frota como parâmetro, para o 10×10 não pedir refactor.
+- **D-010 (01/12):** Serialização: frota `{tamanho, navios: [{tipo, linha, coluna, horizontal}]}` e tiros `[{linha, coluna}]`, tipo pelo `enum.name`, sem lista dentro de lista (limite do Firestore). `fromMap` lança `FormatException`.
+- **D-011 (01/12):** `GradeTabuleiro(tamanho, estadoDe, onToque)` não conhece a frota, para servir à grade do adversário; `GradeTabuleiro.doTabuleiro` é o atalho para a minha grade. `EstadoCasa`: vazia, navio, agua, acerto, afundado.
+- **D-012 (01/12):** "Sortear frota" nunca repete a posição que está na tela (decisão do Codex, mantida).
 
 ## 8. Medição do Codex
 
@@ -166,7 +169,7 @@ Anotar o `/status` do Codex (limites de uso) antes e depois de cada etapa.
 | Etapa | Cota antes | Cota depois | Pedidos ao Codex | Barrado na revisão? | Retrabalho | Tempo |
 |---|---|---|---|---|---|---|
 | A | | | | | | |
-| B | | | | | | |
+| B | 5h 95% · sem. 95% | 5h 87% · sem. 94% | 4 (prompt, ok com ajustes, correção, ok) | Não (1 correção) | Grade acoplada à frota | ~13 min (8m45 + ~4m) |
 | C | | | | | | |
 | D | | | | | | |
 | E | | | | | | |
@@ -187,3 +190,4 @@ No fim, isso completa a avaliação "Codex no Proj-Final" do cofre e entra na de
 
 - 30/11: kit montado (este CONTEXTO, instruções do projeto, AGENTS.md, prompts).
 - 30/11: projeto Firebase `batalha-naval-proj-final` (Spark) com login anônimo e Firestore (default) em southamerica-east1, modo de produção. Repo vazio em github.com/LucasAugustotsr/batalha-naval. Próximo: clone em `Proj_Final\batalha-naval` e etapa A no Codex.
+- 01/12: etapas A (`c3c456f`) e B (`5dd2d04`) no `main`. B: motor em Dart puro, serialização no formato do Firestore, grade por estado de casa e posicionamento (22 testes verdes). Próximo: etapa C (Codex high, revisão Opus alto).
