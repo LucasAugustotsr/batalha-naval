@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'tela_online.dart';
 import 'tela_posicionamento.dart';
 
 class TelaInicio extends StatelessWidget {
@@ -14,6 +15,8 @@ class TelaInicio extends StatelessWidget {
 
   static Widget _posicionamentoPadrao(BuildContext context) =>
       TelaPosicionamento(onPronto: (_) => Navigator.of(context).pop());
+
+  static Widget _online(BuildContext context) => const TelaOnline();
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +37,7 @@ class TelaInicio extends StatelessWidget {
             padding: const EdgeInsets.all(24),
             children: [
               for (final (rotulo, construirTela) in [
-                ('Jogar online', null),
+                ('Jogar online', _online),
                 ('Jogar contra a CPU', construirPosicionamento),
                 ('Ranking', null),
                 ('Perfil', null),

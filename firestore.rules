@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function logado() {
+      return request.auth != null;
+    }
+
+    function membro(dados) {
+      return request.auth.uid in dados.jogadores;
+    }
+
+    match /salas/{codigo} {
+      function membroAtualizando() {
+        let antes = resource.data;
+        let depois = request.resource.data;
+        return membro(antes)
+          && depois.jogadores == antes.jogadores
+          && depois.rapida == antes.rapida
+          && depois.criadaEm == antes.criadaEm
+          && (depois.status == antes.status
+            || (antes.status == 'posicionando' && depois.status == 'jogando')
+            || (antes.status == 'jogando' && depois.status == 'encerrada'));
+      }
+
+      function entrandoComoSegundo() {
+        let antes = resource.data;
+        let depois = request.resource.data;
+        return !membro(antes)
+          && antes.status == 'aguardando'
+          && antes.jogadores.size() == 1
+          && depois.jogadores == antes.jogadores.concat([request.auth.uid])
+          && depois.status == 'posicionando'
+          && depois.diff(antes).affectedKeys().hasOnly([
+            'jogadores', 'apelidos', 'status', 'atualizadaEm'
+          ]);
+      }
+
+      allow get: if logado()
+        && (resource == null || membro(resource.data) || resource.data.status == 'aguardando');
+      allow create: if logado()
+        && request.resource.data.jogadores == [request.auth.uid]
+        && request.resource.data.status == 'aguardando';
+      allow update: if logado() && (membroAtualizando() || entrandoComoSegundo());
+
+      match /frotas/{uid} {
+        function sala() {
+          // O segundo Pronto pode iniciar o jogo na mesma transação da frota.
+          return get(/databases/$(database)/documents/salas/$(codigo)).data;
+        }
+
+        function donoParticipante() {
+          return logado() && request.auth.uid == uid && membro(sala());
+        }
+
+        allow get: if donoParticipante();
+        allow create, update: if donoParticipante() && sala().status == 'posicionando';
+      }
+    }
+  }
+}

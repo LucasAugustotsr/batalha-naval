@@ -126,6 +126,15 @@ Para explicar:
 
 Se atrasar, o corte é nesta ordem: Analytics, filtro por cidade (fica só UF), visual. Multiplayer e Crashlytics não se cortam.
 
+### O que a F precisa incluir (pedidos do Lucas e lições do Proj-Final de DevOps)
+
+- Sala de espera: botão "Copiar código" ao lado do código (copia para a área de transferência e confirma com "Código copiado").
+- Visual mais bonito: tema naval e acabamento das telas. Efeitos de animação ficam no extra G3 (skill `motion`), não na F.
+- Estados de erro pendentes da C (ver Estado atual).
+- Se der tempo: GitHub Actions rodando `flutter analyze` e `flutter test` a cada push (grátis em repo público).
+- Roteiro de fala da apresentação (seção 9), com as perguntas prováveis.
+- Commit ao fim de cada etapa, sempre antes de abrir a próxima.
+
 ### Extras, se der tempo
 
 O que ficou fora para caber no prazo volta nesta ordem, uma etapa pequena por vez, **só depois da F aprovada e do ensaio feito**. Commit antes de cada extra, para dar para voltar atrás se quebrar. Nada de extra na sexta (dia da apresentação).
@@ -161,6 +170,10 @@ Não voltam, porque o enunciado pede só ferramentas gratuitas: conferência do 
 - **D-010 (01/12):** Serialização: frota `{tamanho, navios: [{tipo, linha, coluna, horizontal}]}` e tiros `[{linha, coluna}]`, tipo pelo `enum.name`, sem lista dentro de lista (limite do Firestore). `fromMap` lança `FormatException`.
 - **D-011 (01/12):** `GradeTabuleiro(tamanho, estadoDe, onToque)` não conhece a frota, para servir à grade do adversário; `GradeTabuleiro.doTabuleiro` é o atalho para a minha grade. `EstadoCasa`: vazia, navio, agua, acerto, afundado.
 - **D-012 (01/12):** "Sortear frota" nunca repete a posição que está na tela (decisão do Codex, mantida).
+- **D-013 (01/12):** Desistência: status `encerrada`, `vencedor` = o outro e campo `desistiu` = uid de quem desistiu. `abandonada` fica sem uso. Só dá para desistir em `jogando`.
+- **D-014 (01/12):** Retomada: entrar de novo com o mesmo código e o mesmo uid reabre a fase atual e recarrega a frota de `frotas/{uid}`. Fechar todas as janelas anônimas troca o uid e perde a sala (esperado).
+- **D-015 (01/12):** Regras do Firestore: leitura de sala inexistente liberada para logado (senão criar e "código inexistente" dão permission-denied); `jogadores`, `rapida` e `criadaEm` imutáveis; 2º jogador só mexe em `jogadores`, `apelidos`, `status` e `atualizadaEm`; frota gravável só em `posicionando`. Testadas no Firebase Emulator (25 casos) e no projeto real.
+- **D-016 (01/12):** Recusa por vez, tiro pendente, repetido ou fase é silenciosa (sem SnackBar nem Crashlytics); erro de rede ou permissão vira não fatal com mensagem na tela.
 
 ## 8. Medição do Codex
 
@@ -170,7 +183,7 @@ Anotar o `/status` do Codex (limites de uso) antes e depois de cada etapa.
 |---|---|---|---|---|---|---|
 | A | | | | | | |
 | B | 5h 95% · sem. 95% | 5h 87% · sem. 94% | 4 (prompt, ok com ajustes, correção, ok) | Não (1 correção) | Grade acoplada à frota | ~13 min (8m45 + ~4m) |
-| C | | | | | | |
+| C | 5h 87% · sem. 94% | (anotar) | 3 mensagens (prompt, ok com 8 ajustes, condições do emulador) + ~5 aprovações de comando | Não | Nenhum | ~52 min (12:13–13:05) |
 | D | | | | | | |
 | E | | | | | | |
 | F | | | | | | |
@@ -186,8 +199,22 @@ No fim, isso completa a avaliação "Codex no Proj-Final" do cofre e entra na de
 5. Explicar o estado compartilhado (defensor resolve o tiro) e como o Crashlytics ajuda na manutenção.
 6. Complementação: partida contra a CPU; ranking geral e por UF com foto; fechar e abrir o app para mostrar que os dados continuam lá.
 
+**Preparação (lições do Proj-Final de DevOps):**
+- Uma aba ou tela por passo do roteiro, já abertas antes de começar: app no navegador, console do Crashlytics, console do Firestore, repositório no GitHub.
+- APK já instalado no SM-A066M e app já logado nos dois aparelhos.
+- Ocorrências do Crashlytics (crash e não fatal) geradas na véspera, para já estarem no console. Nenhum dado pessoal nas mensagens e chaves (só uid anônimo, modo, sala e fase).
+- Prints de cada passo guardados como plano B, caso a rede do laboratório falhe.
+
+**Perguntas prováveis e resposta curta:**
+- Onde ficam os dados? No Firestore: salas, frotas privadas e jogadores. Por isso perfil e ranking continuam depois de fechar o app.
+- O jogador pode trapacear? O defensor resolve o tiro no próprio app e poderia mentir. Resolver isso pede Cloud Function, que exige o plano Blaze (pago); o enunciado pede só ferramentas gratuitas.
+- Crash, não fatal e evento: crash é o app fechando; não fatal é um erro capturado que o app tratou e registrou; evento (Analytics) é uso normal, não erro.
+- Quanto custa? Nada. Plano Spark do Firebase: 50 mil leituras, 20 mil gravações e 20 mil exclusões por dia no Firestore, 1 GiB armazenado; Auth e Crashlytics sem custo. Uma partida rápida gasta poucas dezenas de gravações.
+
 ## 10. Estado atual
 
 - 30/11: kit montado (este CONTEXTO, instruções do projeto, AGENTS.md, prompts).
 - 30/11: projeto Firebase `batalha-naval-proj-final` (Spark) com login anônimo e Firestore (default) em southamerica-east1, modo de produção. Repo vazio em github.com/LucasAugustotsr/batalha-naval. Próximo: clone em `Proj_Final\batalha-naval` e etapa A no Codex.
 - 01/12: etapas A (`c3c456f`) e B (`5dd2d04`) no `main`. B: motor em Dart puro, serialização no formato do Firestore, grade por estado de casa e posicionamento (22 testes verdes). Próximo: etapa C (Codex high, revisão Opus alto).
+- 01/12: etapa C pronta. Partida online por código testada no emulador (Playwright, 2 sessões) e no projeto real (Brave normal + anônima): criar, entrar, posicionar, tiros, desistir. Regras publicadas com `firebase deploy --only firestore`. Próximo: etapa D (CPU).
+- Pendências para a F (estados de erro): em `partida_online.dart`, `receberTiro` no `_resolverTiro` e o `onError` da observação lançam exceção sem tratar se a sala tiver dado inconsistente (partida trava em "Aguardando resultado…"); mostrar erro e registrar não fatal. Sem desistência no posicionamento.
