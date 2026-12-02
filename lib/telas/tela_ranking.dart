@@ -237,6 +237,8 @@ class _ListaRankingState extends State<_ListaRanking>
                       foto,
                       width: 40,
                       height: 40,
+                      cacheWidth: 128,
+                      cacheHeight: 128,
                       excludeFromSemantics: true,
                       errorBuilder: (_, _, _) => Center(child: inicial),
                     ),

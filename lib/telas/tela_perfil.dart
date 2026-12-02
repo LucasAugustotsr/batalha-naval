@@ -78,6 +78,8 @@ class _TelaPerfilState extends State<TelaPerfil> {
       if (!mounted || bytes == null) return;
       final foto = prepararFotoPerfil(bytes);
       setState(() => _fotoB64 = foto);
+    } on FormatException catch (erro) {
+      if (mounted) _mostrarMensagem(erro.message);
     } catch (_) {
       if (mounted) _mostrarMensagem('Não foi possível usar esta foto.');
     } finally {
@@ -158,6 +160,10 @@ class _TelaPerfilState extends State<TelaPerfil> {
 
   Widget _editarPerfil() {
     final foto = decodificarFotoPerfil(_fotoB64);
+    final apelido = _apelido.text.trim();
+    final inicial = Text(
+      apelido.isEmpty ? '?' : apelido.characters.first.toUpperCase(),
+    );
     final ocupado = _salvando || _escolhendoFoto;
     return Form(
       key: _formulario,
@@ -221,17 +227,24 @@ class _TelaPerfilState extends State<TelaPerfil> {
                 : (valor) => setState(() => _consentiuLocal = valor ?? false),
           ),
           const SizedBox(height: 16),
-          if (foto != null)
+          if (_fotoB64 != null)
             Align(
               alignment: Alignment.centerLeft,
-              child: ClipOval(
-                child: Image.memory(
-                  foto,
-                  width: 64,
-                  height: 64,
-                  semanticLabel: 'Prévia da foto de perfil',
-                  errorBuilder: (_, _, _) => const Icon(Icons.person, size: 64),
-                ),
+              child: CircleAvatar(
+                radius: 32,
+                child: foto == null
+                    ? inicial
+                    : ClipOval(
+                        child: Image.memory(
+                          foto,
+                          width: 64,
+                          height: 64,
+                          cacheWidth: 128,
+                          cacheHeight: 128,
+                          semanticLabel: 'Prévia da foto de perfil',
+                          errorBuilder: (_, _, _) => Center(child: inicial),
+                        ),
+                      ),
               ),
             ),
           Wrap(

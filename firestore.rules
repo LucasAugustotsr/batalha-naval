@@ -18,12 +18,15 @@ service cloud.firestore {
         return dados.apelido is string
           && dados.apelido.size() >= 3
           && dados.apelido.size() <= 16
-          && (foto == null || (foto is string && foto.size() < 60000))
+          && (foto == null || (foto is string
+            && foto.size() < 60000
+            && foto.matches('^/9j/[A-Za-z0-9+/]+={0,2}$')))
           && (uf == null || (uf is string && uf.size() == 2))
           && (cidade == null || (cidade is string && cidade.size() <= 40));
       }
 
-      allow read: if logado();
+      allow get: if logado();
+      allow list: if logado() && request.query.limit <= 50;
       allow create, update: if logado() && request.auth.uid == uid && perfilValido();
     }
 

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:batalha_naval/servicos/foto_perfil.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,5 +34,69 @@ void main() {
 
     final saida = img.decodeJpg(base64Decode(prepararFotoPerfil(entrada)))!;
     expect(saida.exif.isEmpty, isTrue);
+  });
+
+  test('Foto publicada em PNG é recusada mesmo com 1×1', () {
+    final png = img.encodePng(img.Image(width: 1, height: 1));
+    expect(decodificarFotoPerfil(base64Encode(png)), isNull);
+  });
+
+  test('Foto publicada em JPEG com mais de 256 pixels de lado é recusada', () {
+    final jpeg = img.encodeJpg(img.Image(width: 300, height: 300));
+    expect(decodificarFotoPerfil(base64Encode(jpeg)), isNull);
+  });
+
+  test('Foto publicada com base64 inválido ou JPEG truncado é recusada', () {
+    expect(decodificarFotoPerfil('não é base64!'), isNull);
+    expect(decodificarFotoPerfil('/9j/'), isNull);
+  });
+
+  test('Foto preparada pelo app volta como bytes JPEG', () {
+    final png = img.encodePng(img.Image(width: 8, height: 4));
+    final fotoB64 = prepararFotoPerfil(png);
+    expect(decodificarFotoPerfil(fotoB64), base64Decode(fotoB64));
+  });
+
+  test('Arquivo acima de 15 MB é recusado antes de abrir a imagem', () {
+    final bytes = Uint8List(15 * 1024 * 1024 + 1)
+      ..setAll(0, [0xff, 0xd8, 0xff]);
+    expect(
+      () => prepararFotoPerfil(bytes),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'mensagem',
+          'Foto grande demais.',
+        ),
+      ),
+    );
+  });
+
+  test('GIF da galeria é recusado com orientação sobre os formatos', () {
+    final gif = img.encodeGif(img.Image(width: 1, height: 1));
+    expect(
+      () => prepararFotoPerfil(gif),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'mensagem',
+          'Formato não suportado. Use JPEG, PNG ou WebP.',
+        ),
+      ),
+    );
+  });
+
+  test('PNG com lado de 4097 pixels é recusado', () {
+    final png = img.encodePng(img.Image(width: 4097, height: 1));
+    expect(
+      () => prepararFotoPerfil(png),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'mensagem',
+          'Foto grande demais.',
+        ),
+      ),
+    );
   });
 }

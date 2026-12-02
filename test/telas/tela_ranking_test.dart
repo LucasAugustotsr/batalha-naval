@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:batalha_naval/servicos/servico_jogadores.dart';
 import 'package:batalha_naval/telas/tela_ranking.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 
 class _JogadorFalso implements JogadorRanking {
@@ -23,9 +26,10 @@ class _JogadorFalso implements JogadorRanking {
 }
 
 class _ServicoFalso extends ServicoJogadores {
-  _ServicoFalso() : super(uid: 'uid-teste');
+  _ServicoFalso({this.jogadores = _jogadores}) : super(uid: 'uid-teste');
 
   final consultas = <({String? uf, String? cidade})>[];
+  final List<JogadorRanking> jogadores;
   static const _jogadores = [
     _JogadorFalso(
       PerfilJogador(
@@ -51,7 +55,7 @@ class _ServicoFalso extends ServicoJogadores {
     String? cidade,
   }) async {
     consultas.add((uf: uf, cidade: cidade));
-    return _jogadores.where((jogador) {
+    return jogadores.where((jogador) {
       final perfil = jogador.perfil;
       return (uf == null || perfil.uf == uf) &&
           (cidade == null || perfil.cidade == cidade);
@@ -82,6 +86,31 @@ Future<void> _escolherPa(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('Foto publicada em formato inválido exibe a inicial', (
+    tester,
+  ) async {
+    final png = img.encodePng(img.Image(width: 1, height: 1));
+    final servico = _ServicoFalso(
+      jogadores: [
+        _JogadorFalso(
+          PerfilJogador(
+            apelido: 'Alice',
+            fotoB64: base64Encode(png),
+            consentiuFoto: true,
+          ),
+        ),
+      ],
+    );
+    await _abrirRanking(tester, servico);
+
+    expect(find.text('Alice'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(CircleAvatar), matching: find.text('A')),
+      findsOneWidget,
+    );
+    expect(find.byType(Image), findsNothing);
+  });
+
   for (final modo in ['toque', 'deslize', 'retorno à aba']) {
     testWidgets('Escolher PA carrega a lista após abrir Por região por $modo', (
       tester,
