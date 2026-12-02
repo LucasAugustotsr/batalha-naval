@@ -4,11 +4,20 @@ import 'package:material_ui/material_ui.dart';
 import '../partida/partida.dart';
 import '../partida/regras_sala.dart';
 import '../servicos/servico_auth.dart';
+import '../servicos/servico_crashlytics.dart';
+import '../servicos/servico_jogadores.dart';
 import '../servicos/servico_salas.dart';
 import 'tela_sala_espera.dart';
 
 class TelaOnline extends StatefulWidget {
-  const TelaOnline({super.key});
+  const TelaOnline({
+    super.key,
+    required this.jogadores,
+    this.crashlytics = const ServicoCrashlytics(),
+  });
+
+  final ServicoJogadores jogadores;
+  final ServicoCrashlytics crashlytics;
 
   @override
   State<TelaOnline> createState() => _TelaOnlineState();
@@ -51,7 +60,12 @@ class _TelaOnlineState extends State<TelaOnline> {
       if (!mounted) return;
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
-          builder: (_) => TelaSalaEspera(codigo: codigo, servico: servico),
+          builder: (_) => TelaSalaEspera(
+            codigo: codigo,
+            servico: servico,
+            jogadores: widget.jogadores,
+            crashlytics: widget.crashlytics,
+          ),
         ),
       );
     } on RecusaSala catch (recusa) {

@@ -1,1 +1,22 @@
-{"indexes": [], "fieldOverrides": []}
+{
+  "indexes": [
+    {
+      "collectionGroup": "jogadores",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "pontos", "order": "DESCENDING" },
+        { "fieldPath": "precisao", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "jogadores",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "uf", "order": "ASCENDING" },
+        { "fieldPath": "pontos", "order": "DESCENDING" },
+        { "fieldPath": "precisao", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

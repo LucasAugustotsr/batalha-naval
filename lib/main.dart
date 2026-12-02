@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'firebase_options.dart';
 import 'servicos/servico_auth.dart';
 import 'servicos/servico_crashlytics.dart';
+import 'servicos/servico_jogadores.dart';
 import 'telas/tela_diagnostico.dart';
 import 'telas/tela_inicio.dart';
 
@@ -113,6 +114,8 @@ class _BatalhaNavalState extends State<_BatalhaNaval> {
           }
 
           return TelaInicio(
+            jogadores: ServicoJogadores(uid: snapshot.requireData),
+            crashlytics: widget.crashlytics,
             construirDiagnostico: (_) => TelaDiagnostico(
               uid: snapshot.requireData,
               crashlytics: widget.crashlytics,

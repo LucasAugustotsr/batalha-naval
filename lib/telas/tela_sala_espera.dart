@@ -4,6 +4,8 @@ import '../jogo/frota.dart';
 import '../partida/partida.dart';
 import '../partida/partida_online.dart';
 import '../partida/regras_sala.dart';
+import '../servicos/servico_crashlytics.dart';
+import '../servicos/servico_jogadores.dart';
 import '../servicos/servico_salas.dart';
 import 'tela_fim.dart';
 import 'tela_jogo.dart';
@@ -14,10 +16,14 @@ class TelaSalaEspera extends StatefulWidget {
     super.key,
     required this.codigo,
     required this.servico,
+    required this.jogadores,
+    this.crashlytics = const ServicoCrashlytics(),
   });
 
   final String codigo;
   final ServicoSalas servico;
+  final ServicoJogadores jogadores;
+  final ServicoCrashlytics crashlytics;
 
   @override
   State<TelaSalaEspera> createState() => _TelaSalaEsperaState();
@@ -30,6 +36,16 @@ class _TelaSalaEsperaState extends State<TelaSalaEspera> {
   );
   bool _enviandoFrota = false;
   bool _frotaEnviada = false;
+
+  Future<void> _registrarResultado() {
+    final placar = _partida.meusTiros;
+    return widget.jogadores.registrarResultadoOnline(
+      widget.codigo,
+      _partida.vencedor == _partida.meuUid,
+      placar.tiros,
+      placar.acertos,
+    );
+  }
 
   Future<void> _enviarFrota(Frota frota) async {
     if (_enviandoFrota || _frotaEnviada || _partida.pronto) return;
@@ -62,7 +78,13 @@ class _TelaSalaEsperaState extends State<TelaSalaEspera> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _partida,
     builder: (context, _) {
-      if (_partida.terminou) return TelaFim(partida: _partida);
+      if (_partida.terminou) {
+        return TelaFim(
+          partida: _partida,
+          registrarResultado: _registrarResultado,
+          crashlytics: widget.crashlytics,
+        );
+      }
       if (_partida.erro case final erro?) {
         return _sala(context, [
           Text(erro, textAlign: TextAlign.center),

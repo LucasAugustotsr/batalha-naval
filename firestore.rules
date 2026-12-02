@@ -9,7 +9,37 @@ service cloud.firestore {
       return request.auth.uid in dados.jogadores;
     }
 
+    match /jogadores/{uid} {
+      function perfilValido() {
+        let dados = request.resource.data;
+        let foto = request.resource.data.get('fotoB64', null);
+        let uf = request.resource.data.get('uf', null);
+        let cidade = request.resource.data.get('cidade', null);
+        return dados.apelido is string
+          && dados.apelido.size() >= 3
+          && dados.apelido.size() <= 16
+          && (foto == null || (foto is string && foto.size() < 60000))
+          && (uf == null || (uf is string && uf.size() == 2))
+          && (cidade == null || (cidade is string && cidade.size() <= 40));
+      }
+
+      allow read: if logado();
+      allow create, update: if logado() && request.auth.uid == uid && perfilValido();
+    }
+
     match /salas/{codigo} {
+      function gravandoResultado() {
+        let antes = resource.data;
+        let depois = request.resource.data;
+        let marcasAntes = antes.get('resultadoGravado', {});
+        let marcasDepois = depois.resultadoGravado;
+        return membro(antes)
+          && depois.diff(antes).affectedKeys().hasOnly(['resultadoGravado', 'atualizadaEm'])
+          && marcasDepois.diff(marcasAntes).affectedKeys().hasOnly([request.auth.uid])
+          && marcasAntes.get(request.auth.uid, false) == false
+          && marcasDepois[request.auth.uid] == true;
+      }
+
       function membroAtualizando() {
         let antes = resource.data;
         let depois = request.resource.data;
@@ -40,7 +70,9 @@ service cloud.firestore {
       allow create: if logado()
         && request.resource.data.jogadores == [request.auth.uid]
         && request.resource.data.status == 'aguardando';
-      allow update: if logado() && (membroAtualizando() || entrandoComoSegundo());
+      allow update: if logado() && (resource.data.status == 'encerrada'
+        ? gravandoResultado()
+        : (membroAtualizando() || entrandoComoSegundo()));
 
       match /frotas/{uid} {
         function sala() {
