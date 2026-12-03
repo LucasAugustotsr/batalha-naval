@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -74,65 +75,143 @@ class TelaJogo extends StatelessWidget {
         EstadoTiro.afundou => 'Afundou o ${resultado!.tipoNavio!.nome}!',
         null => null,
       };
+      final tela = MediaQuery.sizeOf(context);
+      final ladoALado = tela.width >= 600 && tela.width > tela.height;
+      final avisoDeVez = ColoredBox(
+        color: tema.colorScheme.primaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              faixa,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: tema.colorScheme.onPrimaryContainer),
+            ),
+          ),
+        ),
+      );
+      final resultadoVisivel = textoResultado == null
+          ? null
+          : Semantics(
+              liveRegion: true,
+              child: Text(textoResultado, textAlign: TextAlign.center),
+            );
+      final tituloAdversario = Text(
+        'Adversário',
+        style: tema.textTheme.titleSmall,
+      );
+      final gradeAdversaria = GradeTabuleiro(
+        tamanho: partida.tamanho,
+        estadoDe: partida.estadoAdversarioDe,
+        onToque: _aceitaTiro
+            ? (casa) => unawaited(_atirar(context, casa))
+            : null,
+      );
+      final gradePropria = switch (partida.meuTabuleiro) {
+        final tabuleiro? => GradeTabuleiro.doTabuleiro(tabuleiro),
+        null => null,
+      };
+      final tituloProprio = Text(
+        'Minha frota',
+        style: tema.textTheme.titleSmall,
+      );
 
       return Scaffold(
         appBar: AppBar(
           title: const Text('Partida'),
           actions: [
             TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: tema.appBarTheme.foregroundColor,
+              ),
               onPressed: () => unawaited(_confirmarDesistencia(context)),
               child: const Text('Desistir'),
             ),
           ],
         ),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 380),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              children: [
-                ColoredBox(
-                  color: tema.colorScheme.primaryContainer,
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Text(faixa, textAlign: TextAlign.center),
+        body: SafeArea(
+          child: ladoALado
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  child: LayoutBuilder(
+                    builder: (context, espaco) => Row(
+                      spacing: 16,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            children: [
+                              tituloAdversario,
+                              Expanded(
+                                child: Center(
+                                  child: AspectRatio(
+                                    aspectRatio: 1,
+                                    child: gradeAdversaria,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(
+                          width: min(320.0, espaco.maxWidth / 3),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              avisoDeVez,
+                              ?resultadoVisivel,
+                              if (gradePropria != null) ...[
+                                const SizedBox(height: 12),
+                                tituloProprio,
+                                Expanded(
+                                  child: Align(
+                                    alignment: Alignment.topCenter,
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 220,
+                                      ),
+                                      child: AspectRatio(
+                                        aspectRatio: 1,
+                                        child: gradePropria,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                if (textoResultado != null)
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(textoResultado, textAlign: TextAlign.center),
-                  ),
-                const SizedBox(height: 8),
-                Text('Adversário', style: tema.textTheme.titleSmall),
-                GradeTabuleiro(
-                  tamanho: partida.tamanho,
-                  estadoDe: partida.estadoAdversarioDe,
-                  onToque: _aceitaTiro
-                      ? (casa) => unawaited(_atirar(context, casa))
-                      : null,
-                ),
-                if (partida.meuTabuleiro case final tabuleiro?) ...[
-                  const SizedBox(height: 12),
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 220),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Minha frota', style: tema.textTheme.titleSmall),
-                          GradeTabuleiro.doTabuleiro(tabuleiro),
+                )
+              : Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 380),
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      children: [
+                        avisoDeVez,
+                        ?resultadoVisivel,
+                        const SizedBox(height: 8),
+                        tituloAdversario,
+                        gradeAdversaria,
+                        if (gradePropria != null) ...[
+                          const SizedBox(height: 12),
+                          Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 220),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [tituloProprio, gradePropria],
+                              ),
+                            ),
+                          ),
                         ],
-                      ),
+                      ],
                     ),
                   ),
-                ],
-              ],
-            ),
-          ),
+                ),
         ),
       );
     },

@@ -72,15 +72,15 @@ class _TelaInicioState extends State<TelaInicio> {
     final rapida = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Qual tipo de partida?'),
+        title: const Text('Tipo de partida'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Normal'),
+            child: const Text('Partida normal'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Rápida'),
+            child: const Text('Partida rápida'),
           ),
         ],
       ),
@@ -118,34 +118,40 @@ class _TelaInicioState extends State<TelaInicio> {
           child: const Text('Batalha Naval'),
         ),
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.all(24),
-            children: [
-              for (final (rotulo, aoTocar) in [
-                ('Jogar online', () => _jogar(context, _jogarOnline)),
-                ('Jogar contra a CPU', () => _jogar(context, _jogarContraCpu)),
-                (
-                  'Ranking',
-                  () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => TelaRanking(jogadores: widget.jogadores),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.all(24),
+              children: [
+                for (final (rotulo, aoTocar) in [
+                  ('Jogar online', () => _jogar(context, _jogarOnline)),
+                  (
+                    'Jogar contra a CPU',
+                    () => _jogar(context, _jogarContraCpu),
+                  ),
+                  (
+                    'Ranking',
+                    () => Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            TelaRanking(jogadores: widget.jogadores),
+                      ),
                     ),
                   ),
-                ),
-                ('Perfil', () => _abrirPerfil(context)),
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: FilledButton(
-                    onPressed: _abrindoJogo ? null : aoTocar,
-                    child: Text(rotulo),
+                  ('Perfil', () => _abrirPerfil(context)),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: FilledButton(
+                      onPressed: _abrindoJogo ? null : aoTocar,
+                      child: Text(rotulo),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

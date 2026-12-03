@@ -46,16 +46,18 @@ class _TelaRankingState extends State<TelaRanking>
         ],
       ),
     ),
-    body: TabBarView(
-      controller: _abas,
-      children: [
-        _ListaRanking(key: _geral, jogadores: widget.jogadores),
-        _ListaRanking(
-          key: _regiao,
-          jogadores: widget.jogadores,
-          porRegiao: true,
-        ),
-      ],
+    body: SafeArea(
+      child: TabBarView(
+        controller: _abas,
+        children: [
+          _ListaRanking(key: _geral, jogadores: widget.jogadores),
+          _ListaRanking(
+            key: _regiao,
+            jogadores: widget.jogadores,
+            porRegiao: true,
+          ),
+        ],
+      ),
     ),
   );
 }

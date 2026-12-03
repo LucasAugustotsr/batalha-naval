@@ -87,58 +87,61 @@ class _TelaOnlineState extends State<TelaOnline> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Jogar online')),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 380),
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.all(24),
-          children: [
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Partida rápida'),
-              value: _rapida,
-              onChanged: _ocupada
-                  ? null
-                  : (valor) => setState(() => _rapida = valor),
-            ),
-            FilledButton(
-              onPressed: _ocupada ? null : () => _abrirSala(criar: true),
-              child: const Text('Criar sala'),
-            ),
-            const SizedBox(height: 24),
-            TextField(
-              controller: _codigo,
-              enabled: !_ocupada,
-              textCapitalization: TextCapitalization.characters,
-              textInputAction: TextInputAction.go,
-              autocorrect: false,
-              maxLength: ServicoSalas.tamanhoCodigo,
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
-                TextInputFormatter.withFunction(
-                  (_, texto) => texto.copyWith(text: texto.text.toUpperCase()),
-                ),
-              ],
-              decoration: InputDecoration(
-                labelText: 'Entrar com código',
-                errorText: _erroCodigo,
-                errorMaxLines: 2,
-                border: const OutlineInputBorder(),
+    appBar: AppBar(title: const Text('Sala')),
+    body: SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.all(24),
+            children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Partida rápida'),
+                value: _rapida,
+                onChanged: _ocupada
+                    ? null
+                    : (valor) => setState(() => _rapida = valor),
               ),
-              onChanged: (_) {
-                if (_erroCodigo != null) setState(() => _erroCodigo = null);
-              },
-              onSubmitted: (_) => _abrirSala(criar: false),
-            ),
-            OutlinedButton(
-              onPressed: _ocupada ? null : () => _abrirSala(criar: false),
-              child: const Text('Entrar'),
-            ),
-            if (_ocupada)
-              const LinearProgressIndicator(semanticsLabel: 'Abrindo sala'),
-          ],
+              FilledButton(
+                onPressed: _ocupada ? null : () => _abrirSala(criar: true),
+                child: const Text('Criar sala'),
+              ),
+              const SizedBox(height: 24),
+              TextField(
+                controller: _codigo,
+                enabled: !_ocupada,
+                textCapitalization: TextCapitalization.characters,
+                textInputAction: TextInputAction.go,
+                autocorrect: false,
+                maxLength: ServicoSalas.tamanhoCodigo,
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
+                  TextInputFormatter.withFunction(
+                    (_, texto) =>
+                        texto.copyWith(text: texto.text.toUpperCase()),
+                  ),
+                ],
+                decoration: InputDecoration(
+                  labelText: 'Entrar com código',
+                  errorText: _erroCodigo,
+                  errorMaxLines: 2,
+                  border: const OutlineInputBorder(),
+                ),
+                onChanged: (_) {
+                  if (_erroCodigo != null) setState(() => _erroCodigo = null);
+                },
+                onSubmitted: (_) => _abrirSala(criar: false),
+              ),
+              OutlinedButton(
+                onPressed: _ocupada ? null : () => _abrirSala(criar: false),
+                child: const Text('Entrar'),
+              ),
+              if (_ocupada)
+                const LinearProgressIndicator(semanticsLabel: 'Abrindo sala'),
+            ],
+          ),
         ),
       ),
     ),

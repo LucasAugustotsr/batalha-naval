@@ -49,7 +49,9 @@ class GradeTabuleiro extends StatelessWidget {
                                   : coluna >= 0
                                   ? Coordenada.rotuloColuna(coluna)
                                   : '',
-                              style: tema.textTheme.labelMedium,
+                              style: tema.textTheme.labelMedium?.copyWith(
+                                color: tema.colorScheme.onSurface,
+                              ),
                             ),
                           )
                         : _Casa(
@@ -81,17 +83,12 @@ class _Casa extends StatelessWidget {
   Widget build(BuildContext context) {
     final cores = Theme.of(context).colorScheme;
     final (rotulo, fundo, icone, corIcone) = switch (estadoDe(coordenada)) {
-      EstadoCasa.acerto => (
-        'Acerto',
-        cores.errorContainer,
-        Icons.close,
-        cores.onErrorContainer,
-      ),
+      EstadoCasa.acerto => ('Acerto', cores.error, Icons.close, cores.onError),
       EstadoCasa.afundado => (
         'Afundado',
-        Color.lerp(cores.errorContainer, Colors.black, 0.55)!,
+        cores.onSurface,
         Icons.close,
-        Colors.white,
+        cores.surface,
       ),
       EstadoCasa.agua => (
         'Água',
@@ -99,7 +96,7 @@ class _Casa extends StatelessWidget {
         Icons.circle,
         cores.onSecondaryContainer,
       ),
-      EstadoCasa.navio => ('Navio', cores.primary, null, null),
+      EstadoCasa.navio => ('Navio', cores.secondary, null, null),
       EstadoCasa.vazia => (
         'Sem tiro',
         cores.surfaceContainerHighest,

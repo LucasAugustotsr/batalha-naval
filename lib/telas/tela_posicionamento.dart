@@ -44,40 +44,69 @@ class _TelaPosicionamentoState extends State<TelaPosicionamento> {
 
   @override
   Widget build(BuildContext context) {
+    final tela = MediaQuery.sizeOf(context);
+    final ladoALado = tela.width >= 600 && tela.width > tela.height;
+    final grade = GradeTabuleiro.doTabuleiro(_tabuleiro);
+    final botoes = [
+      OutlinedButton(
+        onPressed: () => setState(() {
+          _tabuleiro = _sortear(diferenteDe: _tabuleiro.frota);
+        }),
+        child: const Text('Sortear frota'),
+      ),
+      if (kDebugMode)
+        OutlinedButton(
+          onPressed: () => setState(() {
+            _tabuleiro = Tabuleiro(
+              Frota.frotaDemonstracao(widget.rapida),
+              composicao: _composicao,
+            );
+          }),
+          child: const Text('Frota de demonstração'),
+        ),
+      FilledButton(
+        onPressed: () => widget.onPronto(_tabuleiro.frota),
+        child: const Text('Pronto'),
+      ),
+    ];
     return Scaffold(
       appBar: AppBar(title: const Text('Posicionar frota')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.all(16),
-            children: [
-              GradeTabuleiro.doTabuleiro(_tabuleiro),
-              const SizedBox(height: 16),
-              OutlinedButton(
-                onPressed: () => setState(() {
-                  _tabuleiro = _sortear(diferenteDe: _tabuleiro.frota);
-                }),
-                child: const Text('Sortear frota'),
-              ),
-              if (kDebugMode)
-                OutlinedButton(
-                  onPressed: () => setState(() {
-                    _tabuleiro = Tabuleiro(
-                      Frota.frotaDemonstracao(widget.rapida),
-                      composicao: _composicao,
-                    );
-                  }),
-                  child: const Text('Frota de demonstração'),
+      body: SafeArea(
+        child: ladoALado
+            ? Padding(
+                padding: const EdgeInsets.all(16),
+                child: LayoutBuilder(
+                  builder: (context, espaco) => Row(
+                    spacing: 16,
+                    children: [
+                      Expanded(
+                        child: Center(
+                          child: AspectRatio(aspectRatio: 1, child: grade),
+                        ),
+                      ),
+                      SizedBox(
+                        width: min(320.0, espaco.maxWidth * 0.4),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: 8,
+                          children: botoes,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              FilledButton(
-                onPressed: () => widget.onPronto(_tabuleiro.frota),
-                child: const Text('Pronto'),
+              )
+            : Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.all(16),
+                    children: [grade, const SizedBox(height: 16), ...botoes],
+                  ),
+                ),
               ),
-            ],
-          ),
-        ),
       ),
     );
   }

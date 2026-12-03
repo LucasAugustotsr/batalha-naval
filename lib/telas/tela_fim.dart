@@ -81,51 +81,55 @@ class _TelaFimState extends State<TelaFim> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Fim de partida')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 380),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.all(24),
-            children: [
-              Text(
-                titulo,
-                style: Theme.of(context).textTheme.headlineMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 20),
-              const Row(
-                children: [
-                  Expanded(flex: 2, child: Text('Jogador')),
-                  Expanded(child: Text('Tiros', textAlign: TextAlign.center)),
-                  Expanded(child: Text('Acertos', textAlign: TextAlign.center)),
-                ],
-              ),
-              const Divider(),
-              _linha('Você', partida.meusTiros),
-              _linha('Adversário', partida.tirosAdversario),
-              const SizedBox(height: 24),
-              Semantics(
-                liveRegion: true,
-                child: Text(switch (_estado) {
-                  _EstadoRegistro.gravando => 'Atualizando ranking…',
-                  _EstadoRegistro.gravado => 'Ranking atualizado',
-                  _EstadoRegistro.erro =>
-                    'Não foi possível atualizar o ranking.',
-                }, textAlign: TextAlign.center),
-              ),
-              if (_estado == _EstadoRegistro.erro)
-                TextButton(
-                  onPressed: _tentarDeNovo,
-                  child: const Text('Tentar de novo'),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 380),
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.all(24),
+              children: [
+                Text(
+                  titulo,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                  textAlign: TextAlign.center,
                 ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: () =>
-                    Navigator.of(context).popUntil((rota) => rota.isFirst),
-                child: const Text('Voltar ao início'),
-              ),
-            ],
+                const SizedBox(height: 20),
+                const Row(
+                  children: [
+                    Expanded(flex: 2, child: Text('Jogador')),
+                    Expanded(child: Text('Tiros', textAlign: TextAlign.center)),
+                    Expanded(
+                      child: Text('Acertos', textAlign: TextAlign.center),
+                    ),
+                  ],
+                ),
+                const Divider(),
+                _linha('Você', partida.meusTiros),
+                _linha('Adversário', partida.tirosAdversario),
+                const SizedBox(height: 24),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(switch (_estado) {
+                    _EstadoRegistro.gravando => 'Atualizando ranking…',
+                    _EstadoRegistro.gravado => 'Ranking atualizado',
+                    _EstadoRegistro.erro =>
+                      'Não foi possível atualizar o ranking.',
+                  }, textAlign: TextAlign.center),
+                ),
+                if (_estado == _EstadoRegistro.erro)
+                  TextButton(
+                    onPressed: _tentarDeNovo,
+                    child: const Text('Tentar de novo'),
+                  ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: () =>
+                      Navigator.of(context).popUntil((rota) => rota.isFirst),
+                  child: const Text('Voltar ao início'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

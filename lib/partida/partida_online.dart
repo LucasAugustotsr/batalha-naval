@@ -4,17 +4,23 @@ import '../jogo/coordenada.dart';
 import '../jogo/frota.dart';
 import '../jogo/serializacao.dart';
 import '../jogo/tabuleiro.dart';
+import '../servicos/servico_crashlytics.dart';
 import '../servicos/servico_salas.dart';
 import 'partida.dart';
 import 'regras_sala.dart';
 
 class PartidaOnline extends Partida {
-  PartidaOnline({required this.codigo, required this._servico}) {
+  PartidaOnline({
+    required this.codigo,
+    required this._servico,
+    this._crashlytics = const ServicoCrashlytics(),
+  }) {
     _observarSala();
   }
 
   final String codigo;
   final ServicoSalas _servico;
+  final ServicoCrashlytics _crashlytics;
   StreamSubscription<Sala>? _observacao;
   bool _encerrada = false;
   bool _observacaoFalhou = false;
@@ -26,6 +32,8 @@ class PartidaOnline extends Partida {
   String? _erro;
   Coordenada? _tiroEnviado;
   TiroPendente? _tiroEmResolucao;
+  List<Coordenada> _tirosRecebidos = const [];
+  ResultadoTiro? _ultimoResultado;
   Map<Coordenada, EstadoCasa> _gradeAdversaria = const {};
 
   StatusSala? get status => _sala?.status;
@@ -48,16 +56,10 @@ class PartidaOnline extends Partida {
 
   @override
   bool get aguardandoResultado =>
-      _tiroEnviado != null || _sala?.pendente?.de == meuUid;
+      _erro == null && (_tiroEnviado != null || _sala?.pendente?.de == meuUid);
 
   @override
-  ResultadoTiro? get ultimoResultado {
-    // A vez passa para quem recebeu o último tiro resolvido.
-    final sala = _sala;
-    if (sala == null) return null;
-    final tiros = sala.tirosRecebidos(sala.vez);
-    return tiros.isEmpty ? null : Sala.lerResultado(tiros.last);
-  }
+  ResultadoTiro? get ultimoResultado => _ultimoResultado;
 
   @override
   bool get terminou => status == StatusSala.encerrada;
@@ -89,6 +91,7 @@ class PartidaOnline extends Partida {
   @override
   Future<void> atirar(Coordenada casa) async {
     if (_encerrada ||
+        _erro != null ||
         status != StatusSala.jogando ||
         !minhaVez ||
         aguardandoResultado ||
@@ -120,11 +123,13 @@ class PartidaOnline extends Partida {
   }
 
   Future<void> tentarDeNovo() async {
+    if (_encerrada || _erro == null) return;
     _erro = null;
     if (_observacaoFalhou) {
-      _observacaoFalhou = false;
       await _observacao?.cancel();
       if (_encerrada) return;
+      _observacaoFalhou = false;
+      _tiroEmResolucao = null;
       _observarSala();
     } else {
       _tiroEmResolucao = null;
@@ -134,51 +139,58 @@ class PartidaOnline extends Partida {
   }
 
   void _observarSala() {
-    _observacao = _servico
-        .observarSala(codigo)
-        .listen(
-          _atualizarSala,
-          onError: (Object erro, StackTrace stack) {
-            if (_encerrada) return;
-            if (erro is! FalhaPartida) Error.throwWithStackTrace(erro, stack);
-            _observacaoFalhou = true;
-            _mostrarErro(erro);
-          },
-        );
+    try {
+      _observacao = _servico
+          .observarSala(codigo)
+          .listen(_atualizarSala, onError: _falharObservacao);
+    } catch (erro, stack) {
+      _falharObservacao(erro, stack);
+    }
   }
 
   void _atualizarSala(Sala sala) {
-    if (_encerrada) return;
-    if (sala.status != _sala?.status) {
-      _servico.registrarFase(codigo, sala.status);
-    }
-    _sala = sala;
-    final adversario = sala.adversario(meuUid);
-    if (adversario != null) {
-      final tiros = sala.tirosRecebidos(adversario);
-      final casas = tirosFromMap(tiros);
-      _gradeAdversaria = {
-        for (var i = 0; i < tiros.length; i++)
-          casas[i]: switch (Sala.lerResultado(tiros[i]).estado) {
+    if (_encerrada || _observacaoFalhou) return;
+    try {
+      final status = sala.status;
+      final pendente = sala.pendente;
+      final adversario = sala.adversario(meuUid);
+      final recebidos = sala.tirosRecebidos(meuUid);
+      final enviados = adversario == null
+          ? const <DadosSala>[]
+          : sala.tirosRecebidos(adversario);
+      final tirosRecebidos = tirosFromMap(recebidos);
+      final casasAdversarias = tirosFromMap(enviados);
+      final resultadosRecebidos = recebidos.map(Sala.lerResultado).toList();
+      final resultadosEnviados = enviados.map(Sala.lerResultado).toList();
+      final gradeAdversaria = {
+        for (var i = 0; i < enviados.length; i++)
+          casasAdversarias[i]: switch (resultadosEnviados[i].estado) {
             EstadoTiro.agua => EstadoCasa.agua,
             EstadoTiro.acerto => EstadoCasa.acerto,
             EstadoTiro.afundou => EstadoCasa.afundado,
           },
       };
-    }
-    if (_tiroEnviado case final casa?) {
-      if (!minhaVez ||
-          terminou ||
-          sala.pendente?.coordenada == casa ||
-          estadoAdversarioDe(casa) != EstadoCasa.vazia) {
-        _tiroEnviado = null;
+      // A vez passa para quem recebeu o último tiro resolvido.
+      final resultadosDaVez = sala.vez == meuUid
+          ? resultadosRecebidos
+          : resultadosEnviados;
+
+      if (status != _sala?.status) _servico.registrarFase(codigo, status);
+      _sala = sala;
+      _tirosRecebidos = tirosRecebidos;
+      _gradeAdversaria = gradeAdversaria;
+      _ultimoResultado = resultadosDaVez.lastOrNull;
+      if (_tiroEnviado case final casa?) {
+        if (!minhaVez ||
+            terminou ||
+            pendente?.coordenada == casa ||
+            estadoAdversarioDe(casa) != EstadoCasa.vazia) {
+          _tiroEnviado = null;
+        }
       }
-    }
-    if (_tiroEmResolucao != sala.pendente &&
-        !_observacaoFalhou &&
-        !_carregandoFrota &&
-        _frota != null) {
-      _erro = null;
+    } catch (erro, stack) {
+      _falharObservacao(erro, stack);
+      return;
     }
     _processarSala();
     notifyListeners();
@@ -195,18 +207,22 @@ class PartidaOnline extends Partida {
       return;
     }
 
-    final anteriores = tirosFromMap(sala.tirosRecebidos(meuUid));
-    _tabuleiro = Tabuleiro(
-      frota,
-      composicao: sala.composicao,
-      tirosRecebidos: anteriores,
-    );
+    try {
+      _tabuleiro = Tabuleiro(
+        frota,
+        composicao: sala.composicao,
+        tirosRecebidos: _tirosRecebidos,
+      );
+    } catch (erro, stack) {
+      _falharObservacao(erro, stack);
+      return;
+    }
     final pendente = sala.pendente;
     if (pendente != null &&
         pendente.de != meuUid &&
         pendente != _tiroEmResolucao) {
       _tiroEmResolucao = pendente;
-      unawaited(_resolverTiro(sala, frota, anteriores, pendente));
+      unawaited(_resolverTiro(sala, frota, _tirosRecebidos, pendente));
     }
   }
 
@@ -219,7 +235,7 @@ class PartidaOnline extends Partida {
       _processarSala();
       notifyListeners();
     } on FalhaPartida catch (falha) {
-      _mostrarErro(falha);
+      _mostrarErro(falha.mensagem);
     } finally {
       _carregandoFrota = false;
     }
@@ -231,14 +247,14 @@ class PartidaOnline extends Partida {
     List<Coordenada> anteriores,
     TiroPendente pendente,
   ) async {
-    // A grade visível só muda quando o resultado confirmado chega da sala.
-    final tabuleiro = Tabuleiro(
-      frota,
-      composicao: sala.composicao,
-      tirosRecebidos: anteriores,
-    );
-    final resultado = tabuleiro.receberTiro(pendente.coordenada);
     try {
+      // A grade visível só muda quando o resultado confirmado chega da sala.
+      final tabuleiro = Tabuleiro(
+        frota,
+        composicao: sala.composicao,
+        tirosRecebidos: anteriores,
+      );
+      final resultado = tabuleiro.receberTiro(pendente.coordenada);
       await _servico.resolverTiroPendente(
         codigo,
         pendente,
@@ -246,13 +262,52 @@ class PartidaOnline extends Partida {
         fim: tabuleiro.todosAfundados,
       );
     } on FalhaPartida catch (falha) {
-      if (_sala?.pendente == pendente) _mostrarErro(falha);
+      // O serviço já registra as falhas do Firebase.
+      if (!_observacaoFalhou && _sala?.pendente == pendente) {
+        _mostrarErro(falha.mensagem);
+      }
+    } catch (erro, stack) {
+      if (erro == RecusaSala.foraDaVez ||
+          erro == RecusaSala.tiroPendente ||
+          erro == RecusaSala.tiroRepetido ||
+          erro == RecusaSala.faseInvalida) {
+        return;
+      }
+      if (_encerrada) return;
+      _registrarFalha(erro, stack, 'resolver_tiro');
+      if (!_observacaoFalhou && _sala?.pendente == pendente) {
+        _mostrarErro('Não foi possível resolver o tiro.');
+      }
     }
   }
 
-  void _mostrarErro(FalhaPartida falha) {
+  void _falharObservacao(Object erro, StackTrace stack) {
+    if (_encerrada || _observacaoFalhou) return;
+    _observacaoFalhou = true;
+    // O serviço já registra as falhas do Firebase. Sala inexistente é local.
+    if (erro is! FalhaPartida ||
+        erro.mensagem == RecusaSala.inexistente.mensagem) {
+      _registrarFalha(erro, stack, 'observar_sala');
+    }
+    _mostrarErro(
+      erro is FalhaPartida
+          ? erro.mensagem
+          : 'Não foi possível acompanhar a sala.',
+    );
+  }
+
+  void _registrarFalha(Object erro, StackTrace stack, String motivo) {
+    // A mensagem original pode conter dados lidos da sala.
+    unawaited(
+      _crashlytics
+          .registrarNaoFatal(erro.runtimeType.toString(), stack, motivo)
+          .catchError((Object _) {}),
+    );
+  }
+
+  void _mostrarErro(String mensagem) {
     if (_encerrada) return;
-    _erro = falha.mensagem;
+    _erro = mensagem;
     notifyListeners();
   }
 

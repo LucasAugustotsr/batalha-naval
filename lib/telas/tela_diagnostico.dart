@@ -88,42 +88,47 @@ class _TelaDiagnosticoState extends State<TelaDiagnostico> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Diagnóstico')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          ListTile(
-            title: const Text('UID'),
-            subtitle: SelectableText(widget.uid),
-          ),
-          FutureBuilder<PackageInfo>(
-            future: _info,
-            builder: (context, snapshot) {
-              final info = snapshot.data;
-              final versao = info != null
-                  ? '${info.version} (${info.buildNumber})'
-                  : snapshot.hasError
-                  ? 'Indisponível'
-                  : 'Carregando…';
-              return ListTile(
-                title: const Text('Versão do app'),
-                subtitle: Text(versao),
-              );
-            },
-          ),
-          ListTile(title: const Text('Plataforma'), subtitle: Text(plataforma)),
-          const ListTile(title: Text('Modo da build'), subtitle: Text(modo)),
-          const SizedBox(height: 16),
-          if (kIsWeb) const Text('Crashlytics só no Android'),
-          FilledButton(
-            onPressed: kIsWeb || _registrando ? null : _registrarErroDeTeste,
-            child: const Text('Registrar erro não fatal'),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton(
-            onPressed: kIsWeb || _registrando ? null : _confirmarCrash,
-            child: const Text('Forçar crash de teste'),
-          ),
-        ],
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            ListTile(
+              title: const Text('UID'),
+              subtitle: SelectableText(widget.uid),
+            ),
+            FutureBuilder<PackageInfo>(
+              future: _info,
+              builder: (context, snapshot) {
+                final info = snapshot.data;
+                final versao = info != null
+                    ? '${info.version} (${info.buildNumber})'
+                    : snapshot.hasError
+                    ? 'Indisponível'
+                    : 'Carregando…';
+                return ListTile(
+                  title: const Text('Versão do app'),
+                  subtitle: Text(versao),
+                );
+              },
+            ),
+            ListTile(
+              title: const Text('Plataforma'),
+              subtitle: Text(plataforma),
+            ),
+            const ListTile(title: Text('Modo da build'), subtitle: Text(modo)),
+            const SizedBox(height: 16),
+            if (kIsWeb) const Text('Crashlytics só no Android'),
+            FilledButton(
+              onPressed: kIsWeb || _registrando ? null : _registrarErroDeTeste,
+              child: const Text('Registrar erro não fatal'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: kIsWeb || _registrando ? null : _confirmarCrash,
+              child: const Text('Forçar crash de teste'),
+            ),
+          ],
+        ),
       ),
     );
   }

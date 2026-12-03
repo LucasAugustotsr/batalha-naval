@@ -6,6 +6,7 @@ import 'package:batalha_naval/jogo/serializacao.dart';
 import 'package:batalha_naval/jogo/tabuleiro.dart';
 import 'package:batalha_naval/telas/tela_posicionamento.dart';
 import 'package:batalha_naval/telas/widgets/grade_tabuleiro.dart';
+import 'package:batalha_naval/tema.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -48,8 +49,8 @@ void main() {
     }
   });
 
-  testWidgets('O posicionamento cabe em uma tela de 360 × 640', (tester) async {
-    tester.view.physicalSize = const Size(360, 640);
+  testWidgets('O posicionamento cabe em uma tela de 360 × 740', (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -65,7 +66,42 @@ void main() {
     expect(find.text('H'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
     expect(find.text('8'), findsOneWidget);
+    final pronto = find.widgetWithText(FilledButton, 'Pronto');
+    expect(
+      tester.getRect(pronto).top,
+      greaterThan(tester.getRect(grade).bottom),
+    );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Deitado, a grade fica ao lado do Pronto acima da barra', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPadding);
+    Frota? frotaRecebida;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: temaNaval,
+        home: TelaPosicionamento(onPronto: (frota) => frotaRecebida = frota),
+      ),
+    );
+
+    final grade = tester.getRect(find.byType(GradeTabuleiro));
+    final pronto = find.widgetWithText(FilledButton, 'Pronto');
+    final botao = tester.getRect(pronto);
+    expect(grade.width, closeTo(grade.height, 0.01));
+    expect(grade.right, lessThan(botao.left));
+    expect(botao.bottom, lessThanOrEqualTo(752));
+    expect(find.byType(Scrollable), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.tap(pronto);
+    expect(frotaRecebida, isNotNull);
   });
 
   testWidgets('Em debug, o botão carrega a frota rápida de demonstração', (

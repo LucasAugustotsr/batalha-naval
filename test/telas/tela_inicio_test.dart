@@ -103,16 +103,19 @@ void main() {
 
     final dialogo = find.byType(AlertDialog);
     expect(
-      find.descendant(of: dialogo, matching: find.text('Normal')),
+      find.descendant(of: dialogo, matching: find.text('Partida normal')),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: dialogo, matching: find.text('Rápida')),
+      find.descendant(of: dialogo, matching: find.text('Partida rápida')),
       findsOneWidget,
     );
   });
 
-  for (final (opcao, rapida) in [('Normal', false), ('Rápida', true)]) {
+  for (final (opcao, rapida) in [
+    ('Partida normal', false),
+    ('Partida rápida', true),
+  ]) {
     testWidgets('$opcao abre o posicionamento e Pronto inicia a partida', (
       tester,
     ) async {

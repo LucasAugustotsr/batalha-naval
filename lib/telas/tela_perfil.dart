@@ -130,30 +130,32 @@ class _TelaPerfilState extends State<TelaPerfil> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Perfil')),
-    body: Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: _carregando
-            ? const Center(
-                child: CircularProgressIndicator(
-                  semanticsLabel: 'Carregando perfil',
-                ),
-              )
-            : _erroAoCarregar
-            ? Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text('Não foi possível carregar o perfil.'),
-                    TextButton(
-                      onPressed: _carregar,
-                      child: const Text('Tentar de novo'),
-                    ),
-                  ],
-                ),
-              )
-            : _editarPerfil(),
+    body: SafeArea(
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: _carregando
+              ? const Center(
+                  child: CircularProgressIndicator(
+                    semanticsLabel: 'Carregando perfil',
+                  ),
+                )
+              : _erroAoCarregar
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('Não foi possível carregar o perfil.'),
+                      TextButton(
+                        onPressed: _carregar,
+                        child: const Text('Tentar de novo'),
+                      ),
+                    ],
+                  ),
+                )
+              : _editarPerfil(),
+        ),
       ),
     ),
   );

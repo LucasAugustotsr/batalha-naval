@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../jogo/frota.dart';
@@ -33,9 +34,22 @@ class _TelaSalaEsperaState extends State<TelaSalaEspera> {
   late final _partida = PartidaOnline(
     codigo: widget.codigo,
     servico: widget.servico,
+    crashlytics: widget.crashlytics,
   );
   bool _enviandoFrota = false;
   bool _frotaEnviada = false;
+
+  Future<void> _copiarCodigo() async {
+    var mensagem = 'Código copiado';
+    try {
+      await Clipboard.setData(ClipboardData(text: widget.codigo));
+    } on PlatformException {
+      mensagem = 'Não foi possível copiar o código.';
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(mensagem)));
+  }
 
   Future<void> _registrarResultado() {
     final placar = _partida.meusTiros;
@@ -93,6 +107,11 @@ class _TelaSalaEsperaState extends State<TelaSalaEspera> {
             onPressed: _partida.tentarDeNovo,
             child: const Text('Tentar de novo'),
           ),
+          TextButton(
+            onPressed: () =>
+                Navigator.of(context).popUntil((rota) => rota.isFirst),
+            child: const Text('Voltar ao início'),
+          ),
         ]);
       }
       switch (_partida.status) {
@@ -103,13 +122,19 @@ class _TelaSalaEsperaState extends State<TelaSalaEspera> {
               semanticsLabel: 'Código da sala: ${widget.codigo}',
               style: Theme.of(context).textTheme.displayMedium,
             ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _copiarCodigo,
+              icon: const Icon(Icons.copy),
+              label: const Text('Copiar código'),
+            ),
             const SizedBox(height: 16),
             const Text('Aguardando adversário…'),
           ]);
         case StatusSala.posicionando:
           if (_partida.pronto || _frotaEnviada) {
             return _sala(context, [
-              const Text('Aguardando o adversário ficar pronto…'),
+              const Text('Adversário posicionando a frota…'),
             ]);
           }
           return Stack(
@@ -122,10 +147,12 @@ class _TelaSalaEsperaState extends State<TelaSalaEspera> {
                 ),
               ),
               if (_enviandoFrota)
-                const Align(
-                  alignment: Alignment.bottomCenter,
-                  child: LinearProgressIndicator(
-                    semanticsLabel: 'Enviando frota',
+                const SafeArea(
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: LinearProgressIndicator(
+                      semanticsLabel: 'Enviando frota',
+                    ),
                   ),
                 ),
             ],
@@ -143,11 +170,13 @@ class _TelaSalaEsperaState extends State<TelaSalaEspera> {
   );
 
   Widget _sala(BuildContext context, List<Widget> conteudo) => Scaffold(
-    appBar: AppBar(title: const Text('Sala online')),
-    body: Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(mainAxisSize: MainAxisSize.min, children: conteudo),
+    appBar: AppBar(title: const Text('Sala')),
+    body: SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: conteudo),
+        ),
       ),
     ),
   );
