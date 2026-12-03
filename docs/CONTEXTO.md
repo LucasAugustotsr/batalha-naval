@@ -1,6 +1,6 @@
 # CONTEXTO: Batalha Naval (Projeto Final de Programação Mobile)
 
-Atualizado em 02/12/2026. Apresentação em laboratório na sexta, 04/12. Trabalho individual (Lucas), com a complementação da Prova Integrada.
+Atualizado em 03/12/2026. Apresentação em laboratório na sexta, 04/12. Equipe mista, com autorização do professor: Lucas Augusto Rodrigues (24070323), Analice Pinheiro (24070032) e Bernardo Lins (24070315). Lucas e Analice fazem a complementação da Prova Integrada.
 
 Quem faz o quê: o **Codex** planeja e escreve o código e os testes; o **Claude.ai** (este projeto) revisa cada etapa antes do commit e guia o que é de painel (console Firebase); o **Lucas** roda os comandos, testa nos aparelhos e faz todo o git. O objetivo paralelo é medir a cota e o acerto do Codex (2º projeto inteiro dele, depois do Proj-Final de DevOps).
 
@@ -41,7 +41,7 @@ Complementação (2,0), feita sozinho:
   - **Desenvolvimento e teste do multiplayer na web:** `flutter run -d web-server` e duas janelas do navegador, uma normal e uma anônima (ou Brave e Edge). Cada janela vira um jogador anônimo diferente. Duas abas da mesma janela **não** servem: elas dividem o mesmo login.
   - **Crashlytics e entrega mobile no Android:** o SM-A066M, que é da Cultura. O Lucas usa de manhã no estágio e pode pegar emprestado à tarde. Com o celular no cabo, `flutter run` direto; sem cabo, `flutter build apk --release` e instalar o arquivo. O Crashlytics não tem suporte na web: no código, toda chamada a ele passa por um serviço que não faz nada quando `kIsWeb`.
   - Notebook (30/11): `flutter doctor` com Android toolchain (SDK 36) e Chrome ok. Gera APK; não roda emulador.
-  - Tablet de casa (02/12): Galaxy Tab S6 Lite (SM-P613, Android 14), com depuração USB (`flutter run -d RX2W3030KLH`). Testa Android sem depender do horário do SM-A066M e pode ser o segundo aparelho da demo (tablet × celular). Com os dois no cabo, rodar um `flutter run` por vez; se o adb travar no `force-stop`, `adb kill-server` e `adb start-server`.
+  - Tablet de casa (02/12): Galaxy Tab S6 Lite (SM-P613, Android 14), com depuração USB (`flutter run -d RX2W3030KLH`). Testa Android sem depender do horário do SM-A066M e pode ser o segundo aparelho da demo (tablet × celular). Com os dois no cabo, rodar um `flutter run` por vez; se o adb travar no `force-stop`, `adb kill-server` e `adb start-server`. Serial do SM-A066M: `R9XYB03HCFA`.
 
 ## 4. Arquitetura
 
@@ -181,6 +181,11 @@ Não voltam, porque o enunciado pede só ferramentas gratuitas: conferência do 
 - **D-020 (01/12):** Regras: sala encerrada só aceita a marca do próprio jogador e o `atualizadaEm`. Em `jogadores`, qualquer logado lê e só o dono escreve, com validação de apelido, foto, UF e cidade. Os contadores não são validados: o cliente pode inflar os próprios pontos (mesma linha da D-003).
 - **D-021 (01/12):** O ranking pega os 50 primeiros por pontos e precisão no Firestore; o desempate por apelido e o filtro por cidade são feitos no app. Jogador novo nasce com os contadores em 0, para aparecer no ranking. Botão de atualizar no topo (no navegador não dá para puxar a lista com o mouse) e cada aba mantém o próprio estado.
 - **D-022 (02/12):** `setState` sempre em bloco quando o valor atribuído é um `Future`: a forma com seta devolve o Future e o Flutter lança exceção em debug sem reconstruir a tela. Aconteceu duas vezes (`main.dart:103` na D e a aba Por região na E). Fix no cofre: "setState callback argument returned a Future".
+- **D-023 (02/12):** A demo roda com APK de debug (`flutter build apk --debug`), porque a Frota de demonstração só existe em `kDebugMode`. Atende também ao "testes de falha só em ambiente de desenvolvimento" do enunciado.
+- **D-024 (02/12):** Sem desistência no posicionamento (mexeria em `regras_sala` e no `firestore.rules` na véspera). Fica como limite no README.
+- **D-025 (02/12):** Analytics e GitHub Actions ficam fora da F.
+- **D-026 (02/12):** Erro na partida online fica na tela até "Tentar de novo", sem retomada automática, com um não fatal por falha (tipo da exceção e motivo, sem dado da sala).
+- **D-027 (03/12):** Equipe mista com Analice Pinheiro e Bernardo Lins, autorizada pelo professor. A complementação (2,0) conta só para Lucas e Analice, "mediante demonstração e participação efetiva": Analice apresenta a CPU e o ranking (passo 6 do roteiro). Integrantes no README.
 
 ## 8. Medição do Codex
 
@@ -193,7 +198,7 @@ Anotar o `/status` do Codex (limites de uso) antes e depois de cada etapa.
 | C | 5h 87% · sem. 94% | sem. 90% (a 5h zerou às 14:12) | 3 mensagens (prompt, ok com 8 ajustes, condições do emulador) + ~5 aprovações de comando | Não | Nenhum | ~52 min (12:13–13:05) |
 | D | 5h 100% · sem. 90% | 5h 94% · sem. 89% | 4 (prompt, ok, correção do main, ok) | Não | Bug da etapa A achado pelo Crashlytics: setState devolvendo Future no "Tentar de novo" (main.dart:103) | 6m47s + 1m24s |
 | E | 5h 94% · sem. 89% | 5h 73% · sem. 85%; cota reiniciada, correção 100% → 94% · sem. 100% → 99% | 4 (prompt, ok com 10 ajustes, correção, ok com ajuste) | Não (bug achado no teste em aparelho) | `setState` devolvendo Future na aba Por região, mesmo padrão da D | 1m21s + 15m12s + ~5 min |
-| F | | | | | | |
+| F | 5h 85% · sem. 98% | 5h 72% · sem. 96% (contexto 126K de 475K) | 4 (prompt, ok com 4 ajustes, correção do roteiro, ok com 2 ajustes) | Não (ressalva no passo 6 do roteiro) | Passo da CPU no roteiro não cabia no tempo | 55s + 11m58s + ~40s |
 
 No fim, isso completa a avaliação "Codex no Proj-Final" do cofre e entra na decisão de assinar.
 
@@ -224,9 +229,11 @@ No fim, isso completa a avaliação "Codex no Proj-Final" do cofre e entra na de
 - 30/11: projeto Firebase `batalha-naval-proj-final` (Spark) com login anônimo e Firestore (default) em southamerica-east1, modo de produção. Repo vazio em github.com/LucasAugustotsr/batalha-naval. Próximo: clone em `Proj_Final\batalha-naval` e etapa A no Codex.
 - 01/12: etapas A (`c3c456f`) e B (`5dd2d04`) no `main`. B: motor em Dart puro, serialização no formato do Firestore, grade por estado de casa e posicionamento (22 testes verdes). Próximo: etapa C (Codex high, revisão Opus alto).
 - 01/12: etapa C pronta. Partida online por código testada no emulador (Playwright, 2 sessões) e no projeto real (Brave normal + anônima): criar, entrar, posicionar, tiros, desistir. Regras publicadas com `firebase deploy --only firestore`. Próximo: etapa D (CPU).
-- Pendências para a F (estados de erro): em `partida_online.dart`, `receberTiro` no `_resolverTiro` e o `onError` da observação lançam exceção sem tratar se a sala tiver dado inconsistente (partida trava em "Aguardando resultado…"); mostrar erro e registrar não fatal. Sem desistência no posicionamento.
+- (Resolvido na F) Pendências para a F (estados de erro): em `partida_online.dart`, `receberTiro` no `_resolverTiro` e o `onError` da observação lançam exceção sem tratar se a sala tiver dado inconsistente (partida trava em "Aguardando resultado…"); mostrar erro e registrar não fatal. Sem desistência no posicionamento.
 - 01/12: etapa D pronta (CPU Normal e Rápida com as mesmas TelaJogo e TelaFim do online, 42 testes verdes). Primeiro teste no SM-A066M (Android 17): Crashlytics, online celular × navegador e CPU.
 - 01/12: Crashlytics confirmado no SM-A066M (debug, versão 1.0.0): falha de teste, não fatal de teste e dois achados reais: login anônimo com `network-request-failed` na primeira abertura e o `setState` com Future no "Tentar de novo" (corrigido junto com a D). Para a demo: abrir o app e confirmar o login com a rede do laboratório antes de começar.
 - 01/12: teste no SM-A066M ok: CPU Normal (com Desistir) e partida online completa celular × navegador (frota normal, 20 tiros cada, Vitória num e Derrota no outro, placares espelhados). Grade cabe na tela do celular. Próximo: etapa E (perfil e ranking, Codex high, revisão Opus alto).
 - 01/12 e 02/12: etapa E pronta (perfil com consentimento, foto 128×128 em base64, ranking geral e por UF/cidade, resultado gravado na tela de fim). Regras e índices publicados. Testada no SM-A066M e no tablet SM-P613: câmera, consentimento, partida online, desistência, CPU, `resultadoGravado` conferido no console e persistência ao reabrir. Bug da aba Por região corrigido (D-022); 59 testes verdes.
-- 02/12: diagnóstico dos 7 riscos de upload na foto (nota do cofre de 01/12). SVG, ZIP e PDF não se aplicam; EXIF conforme. Vulneráveis: exibição da foto sem checar formato e tamanho (média), regra do `fotoB64` só checa tamanho e a leitura de `jogadores` não limita a consulta (baixa), e nenhuma trava de tamanho antes de abrir a foto no envio (baixa). Em correção (aprovado pelo Lucas): checagem na exibição, trava no envio e regra (formato JPEG no `fotoB64` e `list` com limite de 50). AGENTS.md ganhou a regra do `setState` em bloco. Pendência para a F: tablet deitado (botão Pronto colado na barra no posicionamento; conferir a tela de jogo).
+- 02/12: diagnóstico dos 7 riscos de upload na foto (nota do cofre de 01/12). SVG, ZIP e PDF não se aplicam; EXIF conforme. Vulneráveis: exibição da foto sem checar formato e tamanho (média), regra do `fotoB64` só checa tamanho e a leitura de `jogadores` não limita a consulta (baixa), e nenhuma trava de tamanho antes de abrir a foto no envio (baixa). Em correção (aprovado pelo Lucas): checagem na exibição, trava no envio e regra (formato JPEG no `fotoB64` e `list` com limite de 50). AGENTS.md ganhou a regra do `setState` em bloco. (Resolvido na F) Pendência para a F: tablet deitado (botão Pronto colado na barra no posicionamento; conferir a tela de jogo).
+- 02/12 e 03/12: etapa F pronta (`9054daf`): tema naval, SafeArea e layout deitado, erros da partida online tratados, Copiar código, README e roteiro (`docs/roteiro-demo.md`); 74 testes verdes. APK de debug 1.0.0 (2) testado no tablet e no SM-A066M (online, CPU, ranking, persistência). Não fatal registrado nos dois aparelhos.
+- 03/12: equipe mista (D-027): integrantes no README. Próximo: crash de teste nos dois aparelhos, prints e gravação de tela, ensaio cronometrado com a divisão de falas.

@@ -1,6 +1,16 @@
 # Batalha Naval
 
-Projeto final de Programação Mobile · Lucas \<sobrenome\> · matrícula \<preencher\>
+Projeto final de Programação Mobile.
+
+## Integrantes
+
+| Nome | Matrícula |
+| --- | --- |
+| Lucas Augusto Rodrigues | 24070323 |
+| Analice Pinheiro | 24070032 |
+| Bernardo Lins | 24070315 |
+
+Equipe mista, com autorização do professor. Lucas e Analice fazem a complementação da Prova Integrada (seção 7 do enunciado: modo contra a CPU e ranking com persistência).
 
 ## Regras do jogo
 
