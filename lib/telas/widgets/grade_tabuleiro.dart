@@ -56,7 +56,7 @@ class GradeTabuleiro extends StatelessWidget {
                           )
                         : _Casa(
                             coordenada: Coordenada(linha, coluna),
-                            estadoDe: estadoDe,
+                            estado: estadoDe(Coordenada(linha, coluna)),
                             onToque: onToque,
                           ),
                   ),
@@ -68,21 +68,41 @@ class GradeTabuleiro extends StatelessWidget {
   }
 }
 
-class _Casa extends StatelessWidget {
+class _Casa extends StatefulWidget {
   const _Casa({
     required this.coordenada,
-    required this.estadoDe,
+    required this.estado,
     required this.onToque,
   });
 
   final Coordenada coordenada;
-  final EstadoCasa Function(Coordenada) estadoDe;
+  final EstadoCasa estado;
   final ValueChanged<Coordenada>? onToque;
 
   @override
+  State<_Casa> createState() => _CasaState();
+}
+
+class _CasaState extends State<_Casa> {
+  bool _animarMarca = false;
+
+  @override
+  void didUpdateWidget(covariant _Casa oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.estado == widget.estado) return;
+    _animarMarca =
+        oldWidget.estado == EstadoCasa.vazia &&
+        switch (widget.estado) {
+          EstadoCasa.agua || EstadoCasa.acerto || EstadoCasa.afundado => true,
+          _ => false,
+        };
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) _animarMarca = false;
     final cores = Theme.of(context).colorScheme;
-    final (rotulo, fundo, icone, corIcone) = switch (estadoDe(coordenada)) {
+    final (rotulo, fundo, icone, corIcone) = switch (widget.estado) {
       EstadoCasa.acerto => ('Acerto', cores.error, Icons.close, cores.onError),
       EstadoCasa.afundado => (
         'Afundado',
@@ -104,7 +124,11 @@ class _Casa extends StatelessWidget {
         null,
       ),
     };
-    final toque = onToque;
+    final toque = widget.onToque;
+    final coordenada = widget.coordenada;
+    final simbolo = icone == null
+        ? null
+        : Icon(icone, size: 14, color: corIcone);
 
     return Padding(
       padding: const EdgeInsets.all(1),
@@ -112,12 +136,30 @@ class _Casa extends StatelessWidget {
         label: '${coordenada.rotulo}, $rotulo',
         button: toque != null,
         child: Material(
-          color: fundo,
+          color: _animarMarca ? cores.surfaceContainerHighest : fundo,
           child: InkWell(
             onTap: toque == null ? null : () => toque(coordenada),
-            child: icone == null
-                ? null
-                : Icon(icone, size: 14, color: corIcone),
+            child: _animarMarca
+                ? TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeOut,
+                    onEnd: () => setState(() {
+                      _animarMarca = false;
+                    }),
+                    builder: (context, progresso, child) => FadeTransition(
+                      opacity: AlwaysStoppedAnimation(progresso),
+                      child: ScaleTransition(
+                        scale: AlwaysStoppedAnimation(0.6 + 0.4 * progresso),
+                        child: child,
+                      ),
+                    ),
+                    child: ColoredBox(
+                      color: fundo,
+                      child: Center(child: simbolo),
+                    ),
+                  )
+                : simbolo,
           ),
         ),
       ),
