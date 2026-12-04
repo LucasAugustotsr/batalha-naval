@@ -19,6 +19,13 @@ class Frota {
   final int tamanho;
   final List<Navio> navios;
 
+  bool cabeNavio(Navio navio) {
+    final ocupadas = navios.expand((colocado) => colocado.casas).toSet();
+    return navio.casas.every(
+      (casa) => casa.dentroDe(tamanho) && !ocupadas.contains(casa),
+    );
+  }
+
   static Frota sortear(
     Random random, {
     int tamanho = tamanhoPadrao,

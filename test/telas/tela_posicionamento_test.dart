@@ -11,6 +11,149 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  for (final rapida in [false, true]) {
+    testWidgets('Limpar, editar e confirmar a frota manual (rápida: $rapida)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      Frota? recebida;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: temaNaval,
+          home: TelaPosicionamento(
+            rapida: rapida,
+            onPronto: (frota) => recebida = frota,
+          ),
+        ),
+      );
+      final pronto = find.widgetWithText(FilledButton, 'Pronto');
+      Future<bool> podeConfirmar() async {
+        if (pronto.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(pronto, 100);
+        }
+        return tester.widget<FilledButton>(pronto).onPressed != null;
+      }
+
+      expect(await podeConfirmar(), isTrue);
+
+      final limpar = find.text('Limpar tabuleiro');
+      await tester.ensureVisible(limpar);
+      await tester.tap(limpar);
+      await tester.pumpAndSettle();
+      expect(await podeConfirmar(), isFalse);
+      final grade = find.byType(GradeTabuleiro);
+      EstadoCasa estado(int linha, int coluna) => tester
+          .widget<GradeTabuleiro>(grade)
+          .estadoDe(Coordenada(linha, coluna));
+      for (var linha = 0; linha < 8; linha++) {
+        for (var coluna = 0; coluna < 8; coluna++) {
+          expect(estado(linha, coluna), EstadoCasa.vazia);
+        }
+      }
+
+      Future<void> tocar(Finder alvo) async {
+        await tester.ensureVisible(alvo);
+        await tester.pumpAndSettle();
+        await tester.tap(alvo);
+        await tester.pumpAndSettle();
+      }
+
+      final destroier = find.text('Destróier (2)');
+      await tocar(destroier);
+      expect(find.text('(horizontal)'), findsOneWidget);
+      await tocar(find.text('Girar'));
+      expect(find.text('(vertical)'), findsOneWidget);
+      await tocar(find.bySemanticsLabel('A1, Sem tiro'));
+      expect(estado(0, 0), EstadoCasa.navio);
+      expect(estado(1, 0), EstadoCasa.navio);
+      expect(estado(0, 1), EstadoCasa.vazia);
+      expect(await podeConfirmar(), isFalse);
+      await tocar(find.bySemanticsLabel('B1, Navio'));
+      expect(estado(0, 0), EstadoCasa.vazia);
+      expect(estado(1, 0), EstadoCasa.vazia);
+      expect(destroier, findsOneWidget);
+
+      final composicao = rapida ? Frota.rapida : Frota.completa;
+      for (final (linha, tipo) in composicao.indexed) {
+        await tocar(find.text('${tipo.nome} (${tipo.tamanho})'));
+        await tocar(
+          find.bySemanticsLabel('${Coordenada.rotuloLinha(linha)}1, Sem tiro'),
+        );
+      }
+      expect(await podeConfirmar(), isTrue);
+      await tocar(pronto);
+      expect(
+        Tabuleiro(recebida!, composicao: composicao).frota.navios,
+        hasLength(composicao.length),
+      );
+    });
+  }
+
+  for (final semAnimacoes in [false, true]) {
+    testWidgets(
+      'Recusa borda e sobreposição (movimento reduzido: $semAnimacoes)',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: temaNaval,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(disableAnimations: semAnimacoes),
+              child: child!,
+            ),
+            home: TelaPosicionamento(rapida: true, onPronto: (_) {}),
+          ),
+        );
+        Future<void> tocar(Finder alvo) async {
+          await tester.ensureVisible(alvo);
+          await tester.tap(alvo);
+          await tester.pump();
+        }
+
+        await tocar(find.text('Frota de demonstração'));
+        await tocar(find.bySemanticsLabel('C1, Navio'));
+        await tocar(find.text('Cruzador (3)'));
+        final grade = find.byType(GradeTabuleiro);
+        List<EstadoCasa> casas() => [
+          for (var linha = 0; linha < 8; linha++)
+            for (var coluna = 0; coluna < 8; coluna++)
+              tester
+                  .widget<GradeTabuleiro>(grade)
+                  .estadoDe(Coordenada(linha, coluna)),
+        ];
+        final antes = casas();
+        final destaque = find.byWidgetPredicate(
+          (widget) =>
+              widget is ColoredBox &&
+              widget.color ==
+                  temaNaval.colorScheme.error.withValues(alpha: 0.7),
+        );
+        await tocar(find.bySemanticsLabel('G8, Sem tiro'));
+        expect(casas(), antes);
+        if (semAnimacoes) {
+          expect(find.text('Não cabe aqui'), findsOneWidget);
+          expect(destaque, findsNothing);
+        } else {
+          expect(destaque, findsOneWidget);
+          await tester.pump(const Duration(milliseconds: 599));
+          expect(destaque, findsOneWidget);
+          await tester.pump(const Duration(milliseconds: 1));
+          expect(destaque, findsNothing);
+        }
+
+        await tocar(find.text('Girar'));
+        await tocar(find.bySemanticsLabel('F1, Sem tiro'));
+        expect(casas(), antes);
+        expect(find.text('Cruzador (3)'), findsOneWidget);
+        if (!semAnimacoes) expect(destaque, findsNWidgets(3));
+        await tester.pumpAndSettle();
+      },
+    );
+  }
+
   testWidgets('Sortear muda a frota e Pronto devolve a frota rápida exibida', (
     tester,
   ) async {
@@ -102,6 +245,13 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(pronto);
     expect(frotaRecebida, isNotNull);
+    await tester.tap(find.text('Limpar tabuleiro'));
+    await tester.pumpAndSettle();
+    expect(find.text('Encouraçado (4)'), findsOneWidget);
+    expect(tester.widget<FilledButton>(pronto).onPressed, isNull);
+    expect(tester.getRect(pronto).bottom, lessThanOrEqualTo(752));
+    expect(find.byType(Scrollable), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Em debug, o botão carrega a frota rápida de demonstração', (

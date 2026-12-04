@@ -7,6 +7,24 @@ import 'package:batalha_naval/jogo/tabuleiro.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Navio cabe na frota parcial se estiver dentro e sem sobreposição', () {
+    final frota = Frota([
+      const Navio(TipoNavio.destroier, Coordenada(1, 1), true),
+    ], tamanho: 4);
+    expect(
+      frota.cabeNavio(const Navio(TipoNavio.cruzador, Coordenada(0, 0), true)),
+      isTrue,
+    );
+    expect(
+      frota.cabeNavio(const Navio(TipoNavio.cruzador, Coordenada(0, 1), false)),
+      isFalse,
+    );
+    expect(
+      frota.cabeNavio(const Navio(TipoNavio.cruzador, Coordenada(3, 2), true)),
+      isFalse,
+    );
+  });
+
   test('Coordenadas usam a linha como letra e comparam por valor', () {
     final coordenada = Coordenada(1, 1);
     expect(coordenada.rotulo, 'B2');
