@@ -241,6 +241,15 @@ void main() {
     await tester.pump();
     expect(find.text('Vez do adversário'), findsOneWidget);
     expect(find.text('Água'), findsOneWidget);
+    final faixa = find.ancestor(
+      of: find.text('Vez do adversário'),
+      matching: find.byType(AnimatedContainer),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Água')).dy - tester.getBottomLeft(faixa).dy,
+      closeTo(12, 0.01),
+    );
     final grades = find.byType(GradeTabuleiro);
     expect(
       tester.getTopLeft(grades.first).dy,
@@ -305,6 +314,10 @@ void main() {
     expect(adversario.left, closeTo(1280 - painel.right, 2));
     expect(faixaDeVez.left, closeTo(adversario.left, 0.01));
     expect(faixaDeVez.right, closeTo(painel.right, 0.01));
+    expect(
+      tester.getTopLeft(find.text('Água')).dy - faixaDeVez.bottom,
+      closeTo(12, 0.01),
+    );
     expect(faixaDeVez.bottom, lessThan(colunaAdversaria.top));
     final topoDoCorpo = tester.getBottomLeft(find.byType(AppBar)).dy;
     expect(faixaDeVez.top - topoDoCorpo, closeTo(752 - painel.bottom, 2));

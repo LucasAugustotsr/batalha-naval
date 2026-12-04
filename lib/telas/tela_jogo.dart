@@ -126,6 +126,7 @@ class _TelaJogoState extends State<TelaJogo> {
       };
       final tela = MediaQuery.sizeOf(context);
       final ladoALado = tela.width >= 600 && tela.width > tela.height;
+      const espacoAteResultado = 12.0;
       final textoFaixa = Text(
         faixa,
         key: ValueKey(faixa),
@@ -256,7 +257,8 @@ class _TelaJogoState extends State<TelaJogo> {
                               alturaFaixa +
                               alturaResultado +
                               alturaPlacar +
-                              2 * espacoEntreLinhas +
+                              espacoAteResultado +
+                              espacoEntreLinhas +
                               espacoAteGrades;
                           final lado = max(
                             0.0,
@@ -277,7 +279,7 @@ class _TelaJogoState extends State<TelaJogo> {
                                   height: alturaFaixa,
                                   child: avisoDeVez,
                                 ),
-                                const SizedBox(height: espacoEntreLinhas),
+                                const SizedBox(height: espacoAteResultado),
                                 SizedBox(
                                   height: alturaResultado,
                                   child: Center(child: resultadoVisivel),
@@ -360,6 +362,8 @@ class _TelaJogoState extends State<TelaJogo> {
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                       children: [
                         avisoDeVez,
+                        if (textoDoTiro != null)
+                          const SizedBox(height: espacoAteResultado),
                         ?resultadoVisivel,
                         const SizedBox(height: 8),
                         tituloAdversario,
