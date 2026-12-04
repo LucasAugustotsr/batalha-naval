@@ -240,10 +240,14 @@ class _TelaJogoState extends State<TelaJogo> {
                           const vao = 16.0;
                           const espacoEntreLinhas = 4.0;
                           const espacoAteGrades = 12.0;
-                          final alturaFaixa = max(
-                            56.0,
-                            _alturaDaLinha(context, textoFaixa.style) + 16,
-                          );
+                          final compacto = espaco.maxHeight < 500;
+                          final alturaFaixa = compacto
+                              ? 40.0
+                              : max(
+                                  56.0,
+                                  _alturaDaLinha(context, textoFaixa.style) +
+                                      16,
+                                );
                           final alturaResultado = _alturaDaLinha(
                             context,
                             tema.textTheme.titleLarge,
@@ -253,6 +257,84 @@ class _TelaJogoState extends State<TelaJogo> {
                             context,
                             tema.textTheme.titleSmall,
                           );
+                          final cabecalho = [
+                            SizedBox(height: alturaFaixa, child: avisoDeVez),
+                            const SizedBox(height: espacoAteResultado),
+                            SizedBox(
+                              height: alturaResultado,
+                              child: Center(child: resultadoVisivel),
+                            ),
+                            const SizedBox(height: espacoEntreLinhas),
+                            SizedBox(
+                              height: alturaPlacar,
+                              child: Center(
+                                child: Text(
+                                  'Tiros: ${meusTiros.tiros} · Acertos: ${meusTiros.acertos}',
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ),
+                          ];
+                          if (compacto) {
+                            final lado = max(
+                              0.0,
+                              min(
+                                espaco.maxWidth - vao - larguraPainel,
+                                espaco.maxHeight - alturaTitulo,
+                              ),
+                            );
+                            return SizedBox(
+                              height: espaco.maxHeight,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                spacing: vao,
+                                children: [
+                                  SizedBox(
+                                    width: lado,
+                                    child: Column(
+                                      children: [
+                                        SizedBox(
+                                          height: alturaTitulo,
+                                          child: Center(
+                                            child: tituloAdversario,
+                                          ),
+                                        ),
+                                        SizedBox.square(
+                                          dimension: lado,
+                                          child: gradeAdversaria,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: larguraPainel,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        ...cabecalho,
+                                        const SizedBox(height: espacoAteGrades),
+                                        SizedBox(
+                                          height: alturaTitulo,
+                                          child: Center(child: tituloProprio),
+                                        ),
+                                        if (gradePropria != null)
+                                          Expanded(
+                                            child: Center(
+                                              child: AspectRatio(
+                                                aspectRatio: 1,
+                                                child: gradePropria,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }
                           final alturaCabecalho =
                               alturaFaixa +
                               alturaResultado +
@@ -275,25 +357,7 @@ class _TelaJogoState extends State<TelaJogo> {
                               mainAxisSize: MainAxisSize.min,
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                SizedBox(
-                                  height: alturaFaixa,
-                                  child: avisoDeVez,
-                                ),
-                                const SizedBox(height: espacoAteResultado),
-                                SizedBox(
-                                  height: alturaResultado,
-                                  child: Center(child: resultadoVisivel),
-                                ),
-                                const SizedBox(height: espacoEntreLinhas),
-                                SizedBox(
-                                  height: alturaPlacar,
-                                  child: Center(
-                                    child: Text(
-                                      'Tiros: ${meusTiros.tiros} · Acertos: ${meusTiros.acertos}',
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ),
+                                ...cabecalho,
                                 const SizedBox(height: espacoAteGrades),
                                 SizedBox(
                                   height: alturaGrades,

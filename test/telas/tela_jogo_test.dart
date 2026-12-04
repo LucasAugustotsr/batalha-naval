@@ -259,6 +259,79 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final tamanho in [const Size(800, 360), const Size(915, 412)]) {
+    testWidgets(
+      'Deitado em ${tamanho.width.toInt()}×${tamanho.height.toInt()}, '
+      'a grade usa a altura do corpo e a faixa cabe no painel',
+      (tester) async {
+        tester.view.physicalSize = tamanho;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final partida = _PartidaFalsa()..vez = 'eu';
+        addTearDown(partida.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: temaNaval,
+            home: TelaJogo(partida: partida),
+          ),
+        );
+
+        final grades = find.byType(GradeTabuleiro);
+        expect(grades, findsNWidgets(2));
+        expect(find.text('Água'), findsNothing);
+        final frotaAntes = tester.getRect(grades.last);
+        partida.ultimoResultado = const ResultadoTiro.agua();
+        partida.mudarVez('eu');
+        await tester.pump();
+        expect(tester.getRect(grades.last), frotaAntes);
+        await tester.pumpAndSettle();
+
+        final adversario = tester.getRect(grades.first);
+        final frota = tester.getRect(grades.last);
+        final titulo = find.text('Adversário');
+        final painel = tester.getRect(
+          find
+              .ancestor(
+                of: find.text('Minha frota'),
+                matching: find.byType(Column),
+              )
+              .first,
+        );
+        final faixa = tester.getRect(
+          find.ancestor(
+            of: find.text('Sua vez'),
+            matching: find.byType(AnimatedContainer),
+          ),
+        );
+        final alturaDoCorpo =
+            tamanho.height - tester.getBottomLeft(find.byType(AppBar)).dy - 16;
+        expect(
+          adversario.height,
+          greaterThanOrEqualTo(
+            alturaDoCorpo - tester.getSize(titulo).height - 4,
+          ),
+        );
+        expect(adversario.width, closeTo(adversario.height, 0.01));
+        expect(painel.left - adversario.right, closeTo(16, 0.01));
+        expect(painel.width, 320);
+        expect(faixa.topLeft, painel.topLeft);
+        expect(faixa.width, painel.width);
+        expect(faixa.height, 40);
+        expect(
+          tester.getTopLeft(find.text('Água')).dy - faixa.bottom,
+          closeTo(12, 0.01),
+        );
+        expect(frota, frotaAntes);
+        expect(frota.width, closeTo(frota.height, 0.01));
+        expect(frota.center.dx, closeTo(painel.center.dx, 0.01));
+        expect(frota.bottom, closeTo(painel.bottom, 0.01));
+        expect(find.byType(Scrollable), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets('Deitado, as duas grades cabem acima da barra sem rolar', (
     tester,
   ) async {
